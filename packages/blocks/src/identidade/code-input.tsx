@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useBlocosLocale } from "@blocos/ui";
 
 /* ------------------------------------------------------------------ */
 /* Campo de codigo numerico                                            */
@@ -30,6 +31,7 @@ export function AuthCodeInput({
   ariaLabel,
   onComplete,
 }: AuthCodeInputProps) {
+  const { t } = useBlocosLocale();
   const refs = React.useRef<Array<HTMLInputElement | null>>([]);
   const [digits, setDigits] = React.useState<string[]>(() =>
     Array.from({ length }, (_unused, i) => value[i] ?? ""),
@@ -59,7 +61,7 @@ export function AuthCodeInput({
       refs.current[index - 1]?.focus();
     }
     if (key === "ArrowLeft" && index > 0) refs.current[index - 1]?.focus();
-    if (key === "ArrowRight" && index < length -  1) refs.current[index + 1]?.focus();
+    if (key === "ArrowRight" && index < length - 1) refs.current[index + 1]?.focus();
   };
 
   const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
@@ -92,7 +94,10 @@ export function AuthCodeInput({
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}
           maxLength={1}
-          aria-label={`Digito ${index + 1} de ${length}`}
+          aria-label={t("auth.code.digit", "Digito {index} de {length}", {
+            index: index + 1,
+            length,
+          })}
           className="bloco-mono h-12 w-11 rounded-[var(--r-md)] border border-border bg-surface-strong/60 text-center bloco-control-lg tracking-[0.08em] text-fg transition-[border-color,box-shadow] focus:border-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-4 focus-visible:ring-accent/15 disabled:opacity-50"
         />
       ))}
