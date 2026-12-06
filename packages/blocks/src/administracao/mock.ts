@@ -1,5 +1,7 @@
 import type { AdminPlatformData } from "./admin-platform.js";
 import type { OfficeSettingsData } from "./office-settings.js";
+import type { OfficeHomeData } from "./office-home.js";
+import type { OfficeSwitcherData } from "./office-switcher.js";
 import type { OfficeTeamData } from "./office-team.js";
 
 /* ------------------------------------------------------------------ */
@@ -231,3 +233,43 @@ export const administracaoMocks = {
 };
 
 export default administracaoMocks;
+
+/** Inicio do consultorio: um cartao por area. */
+export const officeHomeMock: OfficeHomeData = {
+  office: { name: "Consultório Aurora Nutrição" },
+  tagline: "O dia de hoje, do primeiro lead ao último pagamento.",
+  areas: [
+    { href: "/pt-BR/agenda", title: "Agenda", description: "Consultas de hoje, confirmações e faltas." },
+    { href: "/pt-BR/pacientes", title: "Pacientes", description: "Prontuário, consentimento e última consulta." },
+    { href: "/pt-BR/leads", title: "Leads", description: "Quem chegou, de onde veio e em que etapa está." },
+    { href: "/pt-BR/canal", title: "Canal", description: "Conversas de WhatsApp e janela de 24h." },
+    { href: "/pt-BR/financeiro", title: "Financeiro", description: "Receita do mês, pacotes e recibos." },
+    { href: "/pt-BR/relatorios", title: "Relatórios", description: "Funil, comparecimento e fila de conversão." },
+  ],
+};
+
+/** Escolha do consultório ativo. */
+export const officeSwitcherMock: OfficeSwitcherData = {
+  userEmail: "ana.ribeiro@exemplo.com.br",
+  offices: [
+    {
+      id: "ofc_4c21",
+      name: "Consultório Aurora Nutrição",
+      roleLabel: "Nutricionista",
+      accessSource: "member",
+    },
+    {
+      id: "ofc_8b73",
+      name: "Consultório Vila Nova",
+      roleLabel: "Recepcionista",
+      accessSource: "member",
+    },
+    {
+      id: "ofc_1d90",
+      name: "Consultório Bela Vista",
+      roleLabel: "Dono do consultório",
+      accessSource: "platform",
+      accessLabel: "Acesso da plataforma",
+    },
+  ],
+};

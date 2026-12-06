@@ -5,3 +5,7 @@ export * from "./office-team.recipe.js";
 export * from "./office-settings.js";
 export * from "./office-settings.recipe.js";
 export * from "./mock.js";
+export * from "./office-home.js";
+export * from "./office-home.recipe.js";
+export * from "./office-switcher.js";
+export * from "./office-switcher.recipe.js";

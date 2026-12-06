@@ -22,5 +22,20 @@ export type {
 } from "./clinical-entry.js";
 export { clinicalEntryRecipe } from "./clinical-entry.recipe.js";
 
+export { TagsManager } from "./tags-manager.js";
+export type {
+  TagActionKind,
+  TagActionTone,
+  TagColorOption,
+  TagEventOption,
+  TagRowAction,
+  TagRule,
+  TagSummary,
+  TagToggle,
+  TagsManagerData,
+  TagsManagerVariant,
+} from "./tags-manager.js";
+export { tagsManagerRecipe } from "./tags-manager.recipe.js";
+
 export { clinicoMock } from "./mock.js";
 export type { ClinicoMock } from "./mock.js";
