@@ -55,6 +55,7 @@ export const leadsBoardRecipe = defineBlock({
   ],
   rules: [
     "Estagio fixo de lead: new -> qualified -> customer.",
+    "Com `dragBoard` a variacao `board` mostra as colunas e os cartoes que quem chama entrega (etapas proprias, cartao desenhado pelo servidor) e soltar o cartao E `lead.move`: mouse depois de alguns pixels, toque com pressao curta, teclado com <- e ->. `canMove` falso deixa o quadro so de leitura.",
     "A origem do lead e a do PRIMEIRO toque, nao a do ultimo clique.",
     "Relatorio por origem conta PESSOAS; por anuncio conta CLIQUES.",
     "Dinheiro sempre em centavos; estorno devolve o lead para a etapa anterior.",
