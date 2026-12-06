@@ -1,10 +1,10 @@
 import * as React from "react";
 import { Building2, Plug, Radio, Server, ShieldCheck, TriangleAlert } from "lucide-react";
-import { Badge, Button, DataTable, Panel, Skeleton } from "@blocos/ui";
-import type { BadgeTone, Column } from "@blocos/ui";
+import { Badge, Button, DataTable, Panel, Skeleton, useBlocosLocale } from "@blocos/ui";
+import type { BadgeTone, BlocosFormat, Column } from "@blocos/ui";
 import { BlockFrame, requiresOf, rolesOf } from "../shared/index.js";
 import type { BlockProps } from "../shared/index.js";
-import { formatDateTime, formatPhone } from "./format.js";
+import { formatPhone } from "./format.js";
 import { channelConnectionsRecipe } from "./channel-connections.recipe.js";
 
 /* ------------------------------------------------------------------ */
@@ -56,6 +56,15 @@ const KIND_LABEL: Record<ChannelProviderKind, string> = {
   hospedado: "Hospedado por terceiro",
 };
 
+const KIND_KEY: Record<ChannelProviderKind, string> = {
+  oficial: "channel.kind.oficial",
+  "auto-hospedado": "channel.kind.autoHospedado",
+  hospedado: "channel.kind.hospedado",
+};
+
+const kindLabel = (L: BlocosFormat, kind: ChannelProviderKind): string =>
+  L.t(KIND_KEY[kind], KIND_LABEL[kind]);
+
 const KIND_TONE: Record<ChannelProviderKind, BadgeTone> = {
   oficial: "success",
   "auto-hospedado": "danger",
@@ -74,6 +83,15 @@ const STATUS_LABEL: Record<ChannelStatus, string> = {
   erro: "Com erro",
 };
 
+const STATUS_KEY: Record<ChannelStatus, string> = {
+  ativo: "channel.status.ativo",
+  pendente: "channel.status.pendente",
+  erro: "channel.status.erro",
+};
+
+const statusLabel = (L: BlocosFormat, status: ChannelStatus): string =>
+  L.t(STATUS_KEY[status], STATUS_LABEL[status]);
+
 const STATUS_TONE: Record<ChannelStatus, BadgeTone> = {
   ativo: "success",
   pendente: "warn",
@@ -89,6 +107,9 @@ export function ChannelConnections(
 ) {
   const { data, onAction, variant = "cards", state = "success", connectors, onRequestConnector, className } =
     props;
+
+  const L = useBlocosLocale();
+  const { t } = L;
 
   return (
     <BlockFrame
@@ -109,9 +130,12 @@ export function ChannelConnections(
       }
       empty={
         <div className="rounded-[var(--r-lg)] border border-dashed border-border p-6 text-center">
-          <p className="bloco-headline">Nenhuma conexao de canal</p>
+          <p className="bloco-headline">{t("channel.emptyTitle", "Nenhuma conexao de canal")}</p>
           <p className="bloco-callout mt-1 text-fg-muted">
-            O dono do consultorio pode conectar o numero do WhatsApp aqui.
+            {t(
+              "channel.emptyDescription",
+              "O dono do consultorio pode conectar o numero do WhatsApp aqui.",
+            )}
           </p>
         </div>
       }
@@ -120,16 +144,20 @@ export function ChannelConnections(
       >
       <div className="flex flex-col gap-4">
         <p className="bloco-caption text-fg-muted">
-          Configuracao do canal do consultorio — visivel apenas para o dono. Nenhum trafega pelo bloco.
+          {t(
+            "channel.description",
+            "Configuracao do canal do consultorio — visivel apenas para o dono. Nenhum trafega pelo bloco.",
+          )}
         </p>
         {variant === "table" ? (
-          <ChannelTable connections={data.connections} />
+          <ChannelTable connections={data.connections} L={L} />
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
             {data.connections.map((connection) => (
               <ConnectionCard
                 key={connection.id}
                 connection={connection}
+                L={L}
                 onReconnect={() =>
                   void onAction?.("channel.reconnect", { id: connection.id, provider: connection.provider })
                 }
@@ -148,11 +176,14 @@ export function ChannelConnections(
 
 function ConnectionCard({
   connection,
+  L,
   onReconnect,
 }: {
   connection: ChannelConnection;
+  L: BlocosFormat;
   onReconnect: () => void;
 }) {
+  const { t } = L;
   const risk = connection.riskAcceptance ?? null;
 
   return (
@@ -166,21 +197,21 @@ function ConnectionCard({
             {formatPhone(connection.phoneNumber)}
           </p>
         </div>
-        <Badge tone={STATUS_TONE[connection.status]}>{STATUS_LABEL[connection.status]}</Badge>
+        <Badge tone={STATUS_TONE[connection.status]}>{statusLabel(L, connection.status)}</Badge>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge tone={KIND_TONE[connection.kind]} icon={KIND_ICON[connection.kind]}>
-          {KIND_LABEL[connection.kind]}
+          {kindLabel(L, connection.kind)}
         </Badge>
         {connection.kind === "auto-hospedado" ? (
           <Badge tone="outline" icon={<Server size={12} aria-hidden />}>
-            Servidor proprio
+            {t("channel.ownServer", "Servidor proprio")}
           </Badge>
         ) : null}
         {connection.kind === "hospedado" ? (
           <Badge tone="outline" icon={<Building2 size={12} aria-hidden />}>
-            Provedor terceiro
+            {t("channel.thirdParty", "Provedor terceiro")}
           </Badge>
         ) : null}
       </div>
@@ -188,12 +219,14 @@ function ConnectionCard({
       {connection.waba ? (
         <div className="rounded-[var(--r-md)] border border-border bg-surface/60 p-3">
           <p className="bloco-micro flex items-center gap-1.5 text-fg-faint">
-            <Radio size={11} aria-hidden /> WABA (Meta)
+            <Radio size={11} aria-hidden /> {t("channel.waba", "WABA (Meta)")}
           </p>
           <p className="bloco-body mt-1 text-fg">{connection.waba.name}</p>
           <p className="bloco-caption mt-0.5 text-fg-muted">
-            Status: {connection.waba.status}
-            {connection.waba.reviewStatus ? ` · Revisao: ${connection.waba.reviewStatus}` : ""}
+            {t("channel.wabaStatus", "Status: {status}", { status: connection.waba.status })}
+            {connection.waba.reviewStatus
+              ? ` · ${t("channel.wabaReview", "Revisao: {review}", { review: connection.waba.reviewStatus })}`
+              : ""}
           </p>
           {connection.waba.id ? (
             <p className="bloco-mono mt-1 break-all bloco-label-sm text-fg-faint">{connection.waba.id}</p>
@@ -204,25 +237,31 @@ function ConnectionCard({
       {risk ? (
         <div className="rounded-[var(--r-md)] border border-success/25 bg-success-soft p-3">
           <p className="bloco-micro flex items-center gap-1.5 text-success">
-            <ShieldCheck size={11} aria-hidden /> Aceite de risco versionado
+            <ShieldCheck size={11} aria-hidden /> {t("channel.riskTitle", "Aceite de risco versionado")}
           </p>
           <p className="bloco-body mt-1 text-fg">{risk.version}</p>
           <p className="bloco-caption mt-0.5 text-fg-secondary">
-            Aceito por {risk.acceptedBy} em {formatDateTime(risk.acceptedAt)}
+            {t("channel.riskAccepted", "Aceito por {who} em {when}", {
+              who: risk.acceptedBy,
+              when: L.dateTime(risk.acceptedAt),
+            })}
           </p>
           {risk.note ? <p className="bloco-caption mt-1 text-fg-muted">{risk.note}</p> : null}
         </div>
       ) : connection.kind === "oficial" ? (
         <p className="bloco-caption rounded-[var(--r-md)] border border-border bg-surface/60 px-3 py-2 text-fg-muted">
-          Provedor oficial: nao exige aceite de risco.
+          {t("channel.officialNoRisk", "Provedor oficial: nao exige aceite de risco.")}
         </p>
       ) : (
         <div className="rounded-[var(--r-md)] border border-danger/25 bg-danger-soft p-3">
           <p className="bloco-micro flex items-center gap-1.5 text-danger">
-            <TriangleAlert size={11} aria-hidden /> Aceite de risco nao versionado
+            <TriangleAlert size={11} aria-hidden /> {t("channel.riskMissingTitle", "Aceite de risco nao versionado")}
           </p>
           <p className="bloco-caption mt-1 text-fg-secondary">
-            Este provedor exige aceite de risco registrado (versao, quem e quando) antes de operar.
+            {t(
+              "channel.riskMissingBody",
+              "Este provedor exige aceite de risco registrado (versao, quem e quando) antes de operar.",
+            )}
           </p>
         </div>
       )}
@@ -238,10 +277,10 @@ function ConnectionCard({
           className="min-h-8"
           icon={<Plug size={14} aria-hidden />}
           /* Varios cartoes na tela: o nome acessivel diz qual provedor. */
-          aria-label={`Reconectar ${connection.provider}`}
+          aria-label={t("channel.reconnectNamed", "Reconectar {provider}", { provider: connection.provider })}
           onClick={onReconnect}
         >
-          Reconectar
+          {t("channel.reconnect", "Reconectar")}
         </Button>
       </div>
     </Panel>
@@ -252,11 +291,12 @@ function ConnectionCard({
 /* Variacao: tabela                                                     */
 /* ------------------------------------------------------------------ */
 
-function ChannelTable({ connections }: { connections: ChannelConnection[] }) {
+function ChannelTable({ connections, L }: { connections: ChannelConnection[]; L: BlocosFormat }) {
+  const { t } = L;
   const columns: Array<Column<ChannelConnection>> = [
     {
       key: "provider",
-      header: "Provedor",
+      header: t("channel.col.provider", "Provedor"),
       render: (connection) => (
         <div className="min-w-0">
           <p className="bloco-headline truncate text-fg">{connection.provider}</p>
@@ -266,25 +306,25 @@ function ChannelTable({ connections }: { connections: ChannelConnection[] }) {
     },
     {
       key: "kind",
-      header: "Tipo",
+      header: t("channel.col.kind", "Tipo"),
       width: "200px",
       render: (connection) => (
         <Badge tone={KIND_TONE[connection.kind]} icon={KIND_ICON[connection.kind]}>
-          {KIND_LABEL[connection.kind]}
+          {kindLabel(L, connection.kind)}
         </Badge>
       ),
     },
     {
       key: "status",
-      header: "Status",
+      header: t("channel.col.status", "Status"),
       width: "110px",
       render: (connection) => (
-        <Badge tone={STATUS_TONE[connection.status]}>{STATUS_LABEL[connection.status]}</Badge>
+        <Badge tone={STATUS_TONE[connection.status]}>{statusLabel(L, connection.status)}</Badge>
       ),
     },
     {
       key: "waba",
-      header: "WABA",
+      header: t("channel.col.waba", "WABA"),
       width: "190px",
       render: (connection) =>
         connection.waba ? (
@@ -301,21 +341,21 @@ function ChannelTable({ connections }: { connections: ChannelConnection[] }) {
     },
     {
       key: "risk",
-      header: "Aceite de risco",
+      header: t("channel.col.risk", "Aceite de risco"),
       width: "230px",
       render: (connection) =>
         connection.riskAcceptance ? (
           <div className="min-w-0">
             <p className="text-fg-secondary">{connection.riskAcceptance.version}</p>
             <p className="bloco-caption text-fg-faint">
-              {connection.riskAcceptance.acceptedBy} · {formatDateTime(connection.riskAcceptance.acceptedAt)}
+              {connection.riskAcceptance.acceptedBy} · {L.dateTime(connection.riskAcceptance.acceptedAt)}
             </p>
           </div>
         ) : connection.kind === "oficial" ? (
-          <span className="text-fg-faint">Nao exigido</span>
+          <span className="text-fg-faint">{t("channel.riskNotRequired", "Nao exigido")}</span>
         ) : (
           <Badge tone="danger" icon={<TriangleAlert size={11} aria-hidden />}>
-            Nao versionado
+            {t("channel.riskNotVersioned", "Nao versionado")}
           </Badge>
         ),
     },
@@ -329,7 +369,7 @@ function ChannelTable({ connections }: { connections: ChannelConnection[] }) {
         rowKey={(connection) => connection.id}
         empty={
           <p className="bloco-callout px-4 py-6 text-center text-fg-muted">
-            Nenhuma conexao cadastrada.
+            {t("channel.tableEmpty", "Nenhuma conexao cadastrada.")}
           </p>
         }
       />

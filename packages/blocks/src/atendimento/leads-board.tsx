@@ -1,12 +1,11 @@
 import * as React from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, CircleDot, Megaphone, MessageCircle, Share2, UserPlus } from "lucide-react";
-import { formatBRL } from "@blocos/core";
-import { Badge, DataTable, IconButton, Panel, Skeleton } from "@blocos/ui";
-import type { BadgeTone, Column } from "@blocos/ui";
+import { Badge, DataTable, IconButton, Panel, Skeleton, useBlocosLocale } from "@blocos/ui";
+import type { BadgeTone, BlocosFormat, Column } from "@blocos/ui";
 import { BlockFrame, requiresOf, rolesOf } from "../shared/index.js";
 import type { BlockProps } from "../shared/index.js";
-import { formatDateTime, formatPhone } from "./format.js";
+import { formatPhone } from "./format.js";
 import { leadsBoardRecipe } from "./leads-board.recipe.js";
 
 /* ------------------------------------------------------------------ */
@@ -91,10 +90,11 @@ export interface LeadBoardData {
   dragBoard?: LeadDragBoard;
 }
 
-const DEFAULT_STAGES: LeadStageMeta[] = [
-  { id: "new", label: "Novo", hint: "Chegou e ainda nao foi qualificado" },
-  { id: "qualified", label: "Qualificado", hint: "Tem interesse confirmado" },
-  { id: "customer", label: "Cliente", hint: "Virou paciente do consultorio" },
+/** Etapas fixas do lead, usadas quando quem chama nao manda as suas. */
+const defaultStages = (t: BlocosFormat["t"]): LeadStageMeta[] => [
+  { id: "new", label: t("leads.stage.new", "Novo"), hint: t("leads.stageHint.new", "Chegou e ainda nao foi qualificado") },
+  { id: "qualified", label: t("leads.stage.qualified", "Qualificado"), hint: t("leads.stageHint.qualified", "Tem interesse confirmado") },
+  { id: "customer", label: t("leads.stage.customer", "Cliente"), hint: t("leads.stageHint.customer", "Virou paciente do consultorio") },
 ];
 
 const ORIGIN_LABEL: Record<LeadOrigin, string> = {
@@ -102,6 +102,9 @@ const ORIGIN_LABEL: Record<LeadOrigin, string> = {
   indicacao: "Indicacao",
   organico: "Organico",
 };
+
+const originLabel = (L: BlocosFormat, origin: LeadOrigin): string =>
+  L.t(`leads.origin.${origin}`, ORIGIN_LABEL[origin]);
 
 const ORIGIN_ICON: Record<LeadOrigin, React.ReactNode> = {
   anuncio: <Megaphone size={12} aria-hidden />,
@@ -122,7 +125,10 @@ const ORIGIN_TONE: Record<LeadOrigin, BadgeTone> = {
 export function LeadsBoard(props: BlockProps<LeadBoardData, "board" | "table" | "timeline">) {
   const { data, onAction, variant = "board", state = "success", className, connectors, onRequestConnector } = props;
 
-  const stages = data.stages.length > 0 ? data.stages : DEFAULT_STAGES;
+  const L = useBlocosLocale();
+  const { t } = L;
+
+  const stages = data.stages.length > 0 ? data.stages : defaultStages(t);
 
   return (
     <BlockFrame
@@ -143,9 +149,12 @@ export function LeadsBoard(props: BlockProps<LeadBoardData, "board" | "table" | 
       }
       empty={
         <div className="rounded-[var(--r-lg)] border border-dashed border-border p-6 text-center">
-          <p className="bloco-headline">Nenhum lead por aqui</p>
+          <p className="bloco-headline">{t("leads.emptyTitle", "Nenhum lead por aqui")}</p>
           <p className="bloco-callout mt-1 text-fg-muted">
-            Quando um lead entrar no funil, ele aparece aqui com a origem do primeiro toque.
+            {t(
+              "leads.emptyDescription",
+              "Quando um lead entrar no funil, ele aparece aqui com a origem do primeiro toque.",
+            )}
           </p>
         </div>
       }
@@ -156,13 +165,13 @@ export function LeadsBoard(props: BlockProps<LeadBoardData, "board" | "table" | 
         onAction={onAction}
       >
       {variant === "table" ? (
-        <LeadTable leads={data.leads} stages={stages} onAction={onAction} />
+        <LeadTable leads={data.leads} stages={stages} L={L} onAction={onAction} />
       ) : variant === "timeline" ? (
-        <LeadTimeline leads={data.leads} stages={stages} />
+        <LeadTimeline leads={data.leads} stages={stages} L={L} />
       ) : data.dragBoard ? (
-        <DragBoard board={data.dragBoard} onAction={onAction} />
+        <DragBoard board={data.dragBoard} L={L} onAction={onAction} />
       ) : (
-        <LeadBoardView leads={data.leads} stages={stages} onAction={onAction} />
+        <LeadBoardView leads={data.leads} stages={stages} L={L} onAction={onAction} />
       )}
     </BlockFrame>
   );
@@ -178,12 +187,15 @@ export const LeadBoard = LeadsBoard;
 function LeadBoardView({
   leads,
   stages,
+  L,
   onAction,
 }: {
   leads: Lead[];
   stages: LeadStageMeta[];
+  L: BlocosFormat;
   onAction?: (action: string, payload?: unknown) => void | Promise<void>;
 }) {
+  const { t } = L;
   return (
     /*
      * Container query em vez de breakpoint de viewport: o quadro vive dentro
@@ -212,11 +224,11 @@ function LeadBoardView({
               <div className="flex flex-col gap-2">
                 {columnLeads.length === 0 ? (
                   <p className="bloco-caption rounded-[var(--r-md)] border border-dashed border-border px-3 py-4 text-center text-fg-muted">
-                    Nenhum lead nesta etapa.
+                    {t("leads.emptyColumn", "Nenhum lead nesta etapa.")}
                   </p>
                 ) : (
                   columnLeads.map((lead) => (
-                    <LeadCard key={lead.id} lead={lead} stages={stages} onAction={onAction} />
+                    <LeadCard key={lead.id} lead={lead} stages={stages} L={L} onAction={onAction} />
                   ))
                 )}
               </div>
@@ -231,12 +243,15 @@ function LeadBoardView({
 function LeadCard({
   lead,
   stages,
+  L,
   onAction,
 }: {
   lead: Lead;
   stages: LeadStageMeta[];
+  L: BlocosFormat;
   onAction?: (action: string, payload?: unknown) => void | Promise<void>;
 }) {
+  const { t } = L;
   const index = stages.findIndex((stage) => stage.id === lead.stage);
   const previous = index > 0 ? stages[index - 1] : undefined;
   const next = index >= 0 && index < stages.length - 1 ? stages[index + 1] : undefined;
@@ -262,22 +277,22 @@ function LeadCard({
           icon={ORIGIN_ICON[lead.origin]}
           className="shrink-0"
         >
-          {ORIGIN_LABEL[lead.origin]}
+          {originLabel(L, lead.origin)}
         </Badge>
       </div>
 
-      <p className="bloco-micro mt-2 text-fg-faint">Atribuicao do primeiro toque</p>
+      <p className="bloco-micro mt-2 text-fg-faint">{t("leads.firstTouchTitle", "Atribuicao do primeiro toque")}</p>
       <p className="bloco-caption text-fg-secondary">
         {lead.firstTouchBy ? `${lead.firstTouchBy} · ` : ""}
-        {lead.firstTouchChannel} · {formatDateTime(lead.firstTouchAt)}
+        {lead.firstTouchChannel} · {L.dateTime(lead.firstTouchAt)}
       </p>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="bloco-headline tabular-nums">{formatBRL(lead.valueCents)}</span>
+        <span className="bloco-headline tabular-nums">{L.money(lead.valueCents)}</span>
         <div className="flex items-center gap-1">
           {previous ? (
             <IconButton
-              label={`Mover ${lead.name} para ${previous.label}`}
+              label={t("leads.moveTo", "Mover {name} para {stage}", { name: lead.name, stage: previous.label })}
               size="icon-sm"
               onClick={() => move(previous.id)}
             >
@@ -286,7 +301,7 @@ function LeadCard({
           ) : null}
           {next ? (
             <IconButton
-              label={`Mover ${lead.name} para ${next.label}`}
+              label={t("leads.moveTo", "Mover {name} para {stage}", { name: lead.name, stage: next.label })}
               size="icon-sm"
               onClick={() => move(next.id)}
             >
@@ -326,11 +341,14 @@ interface DragState {
 
 function DragBoard({
   board,
+  L,
   onAction,
 }: {
   board: LeadDragBoard;
+  L: BlocosFormat;
   onAction?: (action: string, payload?: unknown) => void | Promise<void>;
 }) {
+  const { t } = L;
   const { stages, cards, canMove } = board;
   const [dragging, setDragging] = React.useState<string | null>(null);
   const [over, setOver] = React.useState<string | null>(null);
@@ -611,7 +629,7 @@ function DragBoard({
               <ul className="m-0 grid list-none gap-2 p-0">
                 {inColumn.length === 0 ? (
                   <li className="bloco-caption rounded-[var(--r-md)] border border-dashed border-border p-3 text-center text-fg-muted">
-                    {board.empty ?? "Nenhum lead nesta etapa."}
+                    {board.empty ?? t("leads.emptyColumn", "Nenhum lead nesta etapa.")}
                   </li>
                 ) : null}
                 {inColumn.map((card) => (
@@ -656,19 +674,22 @@ function DragBoard({
 function LeadTable({
   leads,
   stages,
+  L,
   onAction,
 }: {
   leads: Lead[];
   stages: LeadStageMeta[];
+  L: BlocosFormat;
   onAction?: (action: string, payload?: unknown) => void | Promise<void>;
 }) {
+  const { t } = L;
   const stageLabel = (stage: LeadStage): string =>
     stages.find((s) => s.id === stage)?.label ?? stage;
 
   const columns: Array<Column<Lead>> = [
     {
       key: "name",
-      header: "Lead",
+      header: t("leads.col.lead", "Lead"),
       render: (lead) => (
         <div className="min-w-0">
           <p className="bloco-headline truncate text-fg">{lead.name}</p>
@@ -678,24 +699,24 @@ function LeadTable({
     },
     {
       key: "origin",
-      header: "Origem",
+      header: t("leads.col.origin", "Origem"),
       width: "130px",
       render: (lead) => (
         <Badge tone={ORIGIN_TONE[lead.origin]} icon={ORIGIN_ICON[lead.origin]}>
-          {ORIGIN_LABEL[lead.origin]}
+          {originLabel(L, lead.origin)}
         </Badge>
       ),
     },
     {
       key: "value",
-      header: "Valor",
+      header: t("leads.col.value", "Valor"),
       align: "right",
       width: "110px",
-      render: (lead) => <span className="tabular-nums">{formatBRL(lead.valueCents)}</span>,
+      render: (lead) => <span className="tabular-nums">{L.money(lead.valueCents)}</span>,
     },
     {
       key: "stage",
-      header: "Etapa",
+      header: t("leads.col.stage", "Etapa"),
       width: "130px",
       render: (lead) => (
         <Badge tone={lead.stage === "customer" ? "success" : lead.stage === "qualified" ? "accent" : "neutral"}>
@@ -705,20 +726,20 @@ function LeadTable({
     },
     {
       key: "firstTouch",
-      header: "Primeiro toque",
+      header: t("leads.col.firstTouch", "Primeiro toque"),
       width: "220px",
       render: (lead) => (
         <div className="min-w-0">
           <p className="truncate text-fg-secondary">
-            {lead.firstTouchBy ?? "Sem responsavel"} · {lead.firstTouchChannel}
+            {lead.firstTouchBy ?? t("leads.firstTouchUnknown", "Sem responsavel")} · {lead.firstTouchChannel}
           </p>
-          <p className="bloco-caption text-fg-faint">{formatDateTime(lead.firstTouchAt)}</p>
+          <p className="bloco-caption text-fg-faint">{L.dateTime(lead.firstTouchAt)}</p>
         </div>
       ),
     },
     {
       key: "move",
-      header: "Mover",
+      header: t("leads.col.move", "Mover"),
       align: "right",
       width: "96px",
       render: (lead) => {
@@ -729,7 +750,7 @@ function LeadTable({
           <div className="flex items-center justify-end gap-1">
             {previous ? (
               <IconButton
-                label={`Mover ${lead.name} para ${previous.label}`}
+                label={t("leads.moveTo", "Mover {name} para {stage}", { name: lead.name, stage: previous.label })}
                 size="icon-sm"
                 onClick={() => void onAction?.("lead.move", { id: lead.id, stage: previous.id })}
               >
@@ -738,7 +759,7 @@ function LeadTable({
             ) : null}
             {next ? (
               <IconButton
-                label={`Mover ${lead.name} para ${next.label}`}
+                label={t("leads.moveTo", "Mover {name} para {stage}", { name: lead.name, stage: next.label })}
                 size="icon-sm"
                 onClick={() => void onAction?.("lead.move", { id: lead.id, stage: next.id })}
               >
@@ -759,7 +780,7 @@ function LeadTable({
         rowKey={(lead) => lead.id}
         empty={
           <p className="bloco-callout px-4 py-6 text-center text-fg-muted">
-            Nenhum lead no funil.
+            {t("leads.tableEmpty", "Nenhum lead no funil.")}
           </p>
         }
       />
@@ -771,7 +792,16 @@ function LeadTable({
 /* Variacao: timeline cronologica do primeiro toque                    */
 /* ------------------------------------------------------------------ */
 
-function LeadTimeline({ leads, stages }: { leads: Lead[]; stages: LeadStageMeta[] }) {
+function LeadTimeline({
+  leads,
+  stages,
+  L,
+}: {
+  leads: Lead[];
+  stages: LeadStageMeta[];
+  L: BlocosFormat;
+}) {
+  const { t } = L;
   const ordered = [...leads].sort((a, b) => a.firstTouchAt.localeCompare(b.firstTouchAt));
 
   return (
@@ -785,7 +815,7 @@ function LeadTimeline({ leads, stages }: { leads: Lead[]; stages: LeadStageMeta[
             <div className="flex flex-wrap items-center gap-2">
               <p className="bloco-headline text-fg">{lead.name}</p>
               <Badge tone={ORIGIN_TONE[lead.origin]} icon={ORIGIN_ICON[lead.origin]}>
-                {ORIGIN_LABEL[lead.origin]}
+                {originLabel(L, lead.origin)}
               </Badge>
               <Badge tone={lead.stage === "customer" ? "success" : "neutral"}>
                 {stages.find((stage) => stage.id === lead.stage)?.label ?? lead.stage}
@@ -794,11 +824,14 @@ function LeadTimeline({ leads, stages }: { leads: Lead[]; stages: LeadStageMeta[
             <p className="bloco-caption mt-1 text-fg-secondary">
               <MessageCircle size={12} className="mr-1 inline" aria-hidden />
               {lead.firstTouchChannel}
-              {lead.firstTouchBy ? ` · ${lead.firstTouchBy}` : ""} · {formatDateTime(lead.firstTouchAt)}
+              {lead.firstTouchBy ? ` · ${lead.firstTouchBy}` : ""} · {L.dateTime(lead.firstTouchAt)}
             </p>
             <p className="bloco-micro mt-1 text-fg-faint">
-              Ultimo toque {formatDateTime(lead.lastTouchAt)} · {formatPhone(lead.phone)} ·{" "}
-              {formatBRL(lead.valueCents)}
+              {t("leads.lastTouch", "Ultimo toque {when} · {phone} · {value}", {
+                when: L.dateTime(lead.lastTouchAt),
+                phone: formatPhone(lead.phone),
+                value: L.money(lead.valueCents),
+              })}
             </p>
           </li>
         ))}

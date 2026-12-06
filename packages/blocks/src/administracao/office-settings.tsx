@@ -24,6 +24,7 @@ import {
   TabPanel,
   Tabs,
   cn,
+  useBlocosLocale,
 } from "@blocos/ui";
 import { BlockFrame, requiresOf, rolesOf, type BlockProps } from "../shared/index.js";
 import { officeSettingsRecipe } from "./office-settings.recipe.js";
@@ -105,25 +106,15 @@ const CHANNEL_ICON: Record<OfficeChannelId, React.ReactNode> = {
   instagram: <Instagram className="h-4 w-4" aria-hidden />,
 };
 
-function formatDateTime(iso?: string): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 /* ------------------------------------------------------------------ */
 /* Bloco                                                                */
 /* ------------------------------------------------------------------ */
 
 export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSettingsVariant>) {
   const { data, onAction, variant = "sections", state, connectors, onRequestConnector } = props;
+
+  const L = useBlocosLocale();
+  const { t } = L;
 
   const [tab, setTab] = React.useState("canais");
   const [hours, setHours] = React.useState<OfficeScheduleDay[]>(data.schedule.hours);
@@ -170,8 +161,11 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
   const channelsSection = (
     <div className="flex flex-col gap-3">
       <SectionHeader
-        title="Canais conectados"
-        description="Por onde o consultorio conversa com os pacientes."
+        title={t("officeSettings.channels.title", "Canais conectados")}
+        description={t(
+          "officeSettings.channels.description",
+          "Por onde o consultorio conversa com os pacientes.",
+        )}
       />
       <div className="@container grid gap-3 @[420px]:grid-cols-2">
         {data.channels.map((channel) => (
@@ -184,20 +178,28 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
                 <div className="min-w-0">
                   <p className="bloco-headline">{channel.label}</p>
                   <p className="bloco-caption truncate text-fg-muted">
-                    {channel.identifier ?? "sem numero configurado"}
+                    {channel.identifier ?? t("officeSettings.channel.noIdentifier", "sem numero configurado")}
                   </p>
                 </div>
               </div>
               <Badge tone={channel.connected ? "success" : "neutral"}>
-                {channel.connected ? "Conectado" : "Nao conectado"}
+                {channel.connected
+                  ? t("officeSettings.channel.connected", "Conectado")
+                  : t("officeSettings.channel.notConnected", "Nao conectado")}
               </Badge>
             </div>
 
             {channel.connected ? (
               <>
                 <p className="bloco-caption break-words text-fg-muted">
-                  Provedor: {channel.provider ?? "—"}
-                  {channel.connectedAt ? ` · desde ${formatDateTime(channel.connectedAt)}` : ""}
+                  {t("officeSettings.channel.provider", "Provedor: {provider}", {
+                    provider: channel.provider ?? "—",
+                  })}
+                  {channel.connectedAt
+                    ? ` · ${t("officeSettings.channel.since", "desde {date}", {
+                        date: L.dateTime(channel.connectedAt),
+                      })}`
+                    : ""}
                 </p>
                 <Button
                   variant="ghost"
@@ -205,7 +207,7 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
                   icon={<Plug className="h-3.5 w-3.5" aria-hidden />}
                   onClick={() => handleDisconnect(channel)}
                 >
-                  Desconectar
+                  {t("officeSettings.channel.disconnect", "Desconectar")}
                 </Button>
               </>
             ) : (
@@ -214,7 +216,7 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
                 icon={<Plug className="h-3.5 w-3.5" aria-hidden />}
                 onClick={() => handleConnect(channel)}
               >
-                Conectar
+                {t("officeSettings.channel.connect", "Conectar")}
               </Button>
             )}
           </Panel>
@@ -228,51 +230,75 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
   const whatsappSection = (
     <div className="flex flex-col gap-3">
       <SectionHeader
-        title="Provedor de WhatsApp"
-        description="Qual provedor responde pelas mensagens do consultorio."
+        title={t("officeSettings.whatsapp.title", "Provedor de WhatsApp")}
+        description={t(
+          "officeSettings.whatsapp.description",
+          "Qual provedor responde pelas mensagens do consultorio.",
+        )}
       />
       <Panel tone="glass" padding="md" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="bloco-headline">{data.whatsapp.providerLabel}</p>
             <p className="bloco-caption text-fg-muted">
-              Provedor {data.whatsapp.official ? "oficial (Cloud API)" : "nao oficial"}
+              {t("officeSettings.whatsapp.providerKind", "Provedor {kind}", {
+                kind: data.whatsapp.official
+                  ? t("officeSettings.whatsapp.kind.official", "oficial (Cloud API)")
+                  : t("officeSettings.whatsapp.kind.unofficial", "nao oficial"),
+              })}
             </p>
           </div>
           <Badge tone={data.whatsapp.official ? "success" : "warn"}>
-            {data.whatsapp.official ? "Provedor oficial" : "Provedor nao oficial"}
+            {data.whatsapp.official
+              ? t("officeSettings.whatsapp.badge.official", "Provedor oficial")
+              : t("officeSettings.whatsapp.badge.unofficial", "Provedor nao oficial")}
           </Badge>
         </div>
 
         {data.whatsapp.official ? null : (
           <Callout tone="warn" icon={<ShieldAlert className="h-4 w-4" aria-hidden />}>
-            Provedores nao oficiais podem quebrar sem aviso e dependem de um intermediario com o
-            numero do consultorio. O texto de risco vigente e a versao{" "}
+            {t(
+              "officeSettings.whatsapp.riskWarning",
+              "Provedores nao oficiais podem quebrar sem aviso e dependem de um intermediario com o numero do consultorio. O texto de risco vigente e a versao",
+            )}{" "}
             <span className="bloco-mono">{data.riskVersion}</span>.
           </Callout>
         )}
 
         {data.riskAcceptance ? (
           <div className="rounded-[var(--r-md)] border border-border bg-surface-strong/40 p-3">
-            <p className="bloco-micro text-fg-muted">Risco aceito</p>
+            <p className="bloco-micro text-fg-muted">{t("officeSettings.whatsapp.riskAccepted", "Risco aceito")}</p>
             <dl className="mt-2 grid gap-2 sm:grid-cols-3">
               <div>
-                <dt className="bloco-micro break-words text-fg-muted">Versao do texto</dt>
+                <dt className="bloco-micro break-words text-fg-muted">
+                  {t("officeSettings.whatsapp.riskVersionLabel", "Versao do texto")}
+                </dt>
                 <dd className="bloco-callout break-words text-fg">{data.riskAcceptance.version}</dd>
               </div>
               <div>
-                <dt className="bloco-micro break-words text-fg-muted">Aceito por</dt>
+                <dt className="bloco-micro break-words text-fg-muted">
+                  {t("officeSettings.whatsapp.riskAcceptedBy", "Aceito por")}
+                </dt>
                 <dd className="bloco-callout break-words text-fg">{data.riskAcceptance.acceptedBy}</dd>
               </div>
               <div>
-                <dt className="bloco-micro break-words text-fg-muted">Em</dt>
-                <dd className="bloco-callout break-words text-fg">{formatDateTime(data.riskAcceptance.acceptedAt)}</dd>
+                <dt className="bloco-micro break-words text-fg-muted">
+                  {t("officeSettings.whatsapp.riskAcceptedAt", "Em")}
+                </dt>
+                <dd className="bloco-callout break-words text-fg">{L.dateTime(data.riskAcceptance.acceptedAt)}</dd>
               </div>
             </dl>
             {riskIsOutdated ? (
-              <Callout tone="warn" className="mt-3" title="Texto de risco atualizado">
-                A versao vigente e {data.riskVersion}. Confirme novamente para registrar a nova
-                versao.
+              <Callout
+                tone="warn"
+                className="mt-3"
+                title={t("officeSettings.whatsapp.riskOutdatedTitle", "Texto de risco atualizado")}
+              >
+                {t(
+                  "officeSettings.whatsapp.riskOutdatedBody",
+                  "A versao vigente e {version}. Confirme novamente para registrar a nova versao.",
+                  { version: data.riskVersion },
+                )}
               </Callout>
             ) : null}
           </div>
@@ -285,7 +311,11 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
             onClick={handleAcceptRisk}
             className="h-auto min-h-[var(--btn-h-sm)] max-w-full whitespace-normal py-2 text-left"
           >
-            {riskIsOutdated ? `Aceitar a versao ${data.riskVersion}` : "Aceitar o risco"}
+            {riskIsOutdated
+              ? t("officeSettings.whatsapp.acceptVersion", "Aceitar a versao {version}", {
+                  version: data.riskVersion,
+                })
+              : t("officeSettings.whatsapp.acceptRisk", "Aceitar o risco")}
           </Button>
         ) : null}
       </Panel>
@@ -297,8 +327,11 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
   const scheduleSection = (
     <div className="flex flex-col gap-3">
       <SectionHeader
-        title="Horario de atendimento"
-        description="Janela em que o agente aceita novas conversas."
+        title={t("officeSettings.schedule.title", "Horario de atendimento")}
+        description={t(
+          "officeSettings.schedule.description",
+          "Janela em que o agente aceita novas conversas.",
+        )}
         actions={
           <Badge tone="outline" icon={<Globe className="h-3 w-3" aria-hidden />}>
             {data.schedule.timezone}
@@ -323,7 +356,7 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
               />
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Input
-                  aria-label={`Inicio de ${day.day}`}
+                  aria-label={t("officeSettings.schedule.start", "Inicio de {day}", { day: day.day })}
                   type="time"
                   value={day.start}
                   disabled={!day.enabled}
@@ -336,9 +369,11 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
                   }
                   className="w-28"
                 />
-                <span className="bloco-caption text-fg-faint">ate</span>
+                <span className="bloco-caption text-fg-faint">
+                  {t("officeSettings.schedule.until", "ate")}
+                </span>
                 <Input
-                  aria-label={`Fim de ${day.day}`}
+                  aria-label={t("officeSettings.schedule.end", "Fim de {day}", { day: day.day })}
                   type="time"
                   value={day.end}
                   disabled={!day.enabled}
@@ -358,7 +393,7 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
           icon={<CalendarClock className="h-4 w-4" aria-hidden />}
           onClick={handleSaveSchedule}
         >
-          Salvar horario
+          {t("officeSettings.schedule.save", "Salvar horario")}
         </Button>
       </Panel>
     </div>
@@ -369,16 +404,26 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
   const webhookSection = (
     <div className="flex flex-col gap-3">
       <SectionHeader
-        title="Webhook de saida"
-        description="Eventos enviados para um sistema externo apos a conversa."
+        title={t("officeSettings.webhook.title", "Webhook de saida")}
+        description={t(
+          "officeSettings.webhook.description",
+          "Eventos enviados para um sistema externo apos a conversa.",
+        )}
       />
       <Panel tone="glass" padding="md" className="flex flex-col gap-3">
-        <Field label="URL de destino" htmlFor="office-webhook-url" hint="Somente HTTPS com IP publico.">
+        <Field
+          label={t("officeSettings.webhook.urlLabel", "URL de destino")}
+          htmlFor="office-webhook-url"
+          hint={t("officeSettings.webhook.urlHint", "Somente HTTPS com IP publico.")}
+        >
           <Input
             id="office-webhook-url"
             type="url"
             inputMode="url"
-            placeholder="https://app.exemplo.com.br/hooks/aurora"
+            placeholder={t(
+              "officeSettings.webhook.urlPlaceholder",
+              "https://app.exemplo.com.br/hooks/aurora",
+            )}
             value={webhookUrl}
             onChange={(event) => setWebhookUrl(event.target.value)}
           />
@@ -388,30 +433,40 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
           <Switch
             checked={webhookActive}
             onCheckedChange={setWebhookActive}
-            label="Webhook ativo"
-            description="Desligado, os eventos sao descartados."
+            label={t("officeSettings.webhook.active", "Webhook ativo")}
+            description={t(
+              "officeSettings.webhook.activeDescription",
+              "Desligado, os eventos sao descartados.",
+            )}
           />
         </div>
 
         {data.webhook ? (
           <div className="rounded-[var(--r-md)] border border-border bg-surface-strong/40 p-3">
-            <p className="bloco-micro text-fg-muted">Segredo</p>
+            <p className="bloco-micro text-fg-muted">{t("officeSettings.webhook.secret", "Segredo")}</p>
             <p className="bloco-callout mt-1 flex items-center gap-2 text-fg">
               <KeyRound className="h-3.5 w-3.5 text-fg-muted" aria-hidden />
               <span className="bloco-mono">{data.webhook.secretRef}</span>
             </p>
             <p className="bloco-micro mt-1 text-fg-faint">
-              Referencia a variavel de ambiente. O segredo em si nunca e devolvido a interface.
+              {t(
+                "officeSettings.webhook.secretNote",
+                "Referencia a variavel de ambiente. O segredo em si nunca e devolvido a interface.",
+              )}
             </p>
             <p className="bloco-micro mt-2 text-fg-faint">
-              Ultimo envio: {formatDateTime(data.webhook.lastDeliveryAt)}
+              {t("officeSettings.webhook.lastDelivery", "Ultimo envio: {date}", {
+                date: L.dateTime(data.webhook.lastDeliveryAt),
+              })}
             </p>
           </div>
         ) : null}
 
         <Callout tone="info" icon={<Link2 className="h-4 w-4" aria-hidden />}>
-          Tentativas repetidas em 1m, 5m, 15m, 1h, 6h e 24h. Enderecos internos e privados sao
-          bloqueados.
+          {t(
+            "officeSettings.webhook.backoff",
+            "Tentativas repetidas em 1m, 5m, 15m, 1h, 6h e 24h. Enderecos internos e privados sao bloqueados.",
+          )}
         </Callout>
 
         <div className="flex flex-wrap gap-2">
@@ -420,10 +475,10 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
             icon={<Send className="h-4 w-4" aria-hidden />}
             onClick={handleSaveWebhook}
           >
-            Salvar webhook
+            {t("officeSettings.webhook.save", "Salvar webhook")}
           </Button>
           <Button variant="ghost" onClick={handleTestWebhook} disabled={!webhookUrl.trim()}>
-            Enviar teste
+            {t("officeSettings.webhook.test", "Enviar teste")}
           </Button>
         </div>
       </Panel>
@@ -433,10 +488,10 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
   /* ---- Montagem por variacao ---- */
 
   const sections = [
-    { id: "canais", label: "Canais", node: channelsSection },
-    { id: "whatsapp", label: "WhatsApp", node: whatsappSection },
-    { id: "horario", label: "Horario", node: scheduleSection },
-    { id: "webhook", label: "Webhook", node: webhookSection },
+    { id: "canais", label: t("officeSettings.tab.channels", "Canais"), node: channelsSection },
+    { id: "whatsapp", label: t("officeSettings.tab.whatsapp", "WhatsApp"), node: whatsappSection },
+    { id: "horario", label: t("officeSettings.tab.schedule", "Horario"), node: scheduleSection },
+    { id: "webhook", label: t("officeSettings.tab.webhook", "Webhook"), node: webhookSection },
   ];
 
   const body = (() => {
@@ -493,7 +548,20 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
       className="flex flex-col gap-4"
         recipe={officeSettingsRecipe}
         onAction={onAction}
-      >
+      emptyAction={
+        onAction ? (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => {
+              void onAction("office.settings.channel.connect");
+            }}
+          >
+            {t("officeSettings.empty.connect", "Conectar canal")}
+          </Button>
+        ) : undefined
+      }
+    >
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -502,15 +570,20 @@ export function OfficeSettings(props: BlockProps<OfficeSettingsData, OfficeSetti
       >
         <SectionHeader
           eyebrow={data.office.name}
-          title="Configuracoes do consultorio"
-          description="Canais, provedor de WhatsApp, horario de atendimento e webhooks de saida."
+          title={t("officeSettings.title", "Configuracoes do consultorio")}
+          description={t(
+            "officeSettings.description",
+            "Canais, provedor de WhatsApp, horario de atendimento e webhooks de saida.",
+          )}
         />
 
         {data.notice ? <Callout tone="info">{data.notice}</Callout> : null}
         {needsRiskAcceptance ? (
           <Callout tone="warn" icon={<ShieldAlert className="h-4 w-4" aria-hidden />}>
-            O provedor de WhatsApp em uso nao e oficial. O risco precisa ser aceito pelo dono da
-            plataforma antes de o canal entrar em operacao.
+            {t(
+              "officeSettings.riskNotice",
+              "O provedor de WhatsApp em uso nao e oficial. O risco precisa ser aceito pelo dono da plataforma antes de o canal entrar em operacao.",
+            )}
           </Callout>
         ) : null}
 

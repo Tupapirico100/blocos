@@ -15,6 +15,8 @@ import {
   SectionHeader,
   Select,
   cn,
+  useBlocosLocale,
+  type BlocosFormat,
 } from "@blocos/ui";
 import { BlockFrame, requiresOf, rolesOf, type BlockProps } from "../shared/index.js";
 import { officeTeamRecipe } from "./office-team.recipe.js";
@@ -65,11 +67,13 @@ export interface OfficeTeamData {
 
 const MOTION = { duration: 0.24, ease: [0.32, 0.72, 0, 1] } as const;
 
-const ROLE_LABEL: Record<OfficeTeamRole, string> = {
-  owner: "Dono do consultorio",
-  nutritionist: "Nutricionista",
-  receptionist: "Recepcionista",
-};
+/** Nome do papel, no idioma do `LocaleProvider`. */
+const roleLabel = (L: BlocosFormat, role: OfficeTeamRole): string =>
+  ({
+    owner: L.t("team.role.owner", "Dono do consultorio"),
+    nutritionist: L.t("team.role.nutritionist", "Nutricionista"),
+    receptionist: L.t("team.role.receptionist", "Recepcionista"),
+  })[role];
 
 const MEMBER_STATUS_TONE: Record<OfficeTeamMemberStatus, "success" | "warn" | "neutral"> = {
   active: "success",
@@ -77,11 +81,13 @@ const MEMBER_STATUS_TONE: Record<OfficeTeamMemberStatus, "success" | "warn" | "n
   suspended: "neutral",
 };
 
-const MEMBER_STATUS_LABEL: Record<OfficeTeamMemberStatus, string> = {
-  active: "Ativo",
-  invited: "Convidado",
-  suspended: "Suspenso",
-};
+/** Situacao do membro, no idioma do `LocaleProvider`. */
+const memberStatusLabel = (L: BlocosFormat, status: OfficeTeamMemberStatus): string =>
+  ({
+    active: L.t("team.memberStatus.active", "Ativo"),
+    invited: L.t("team.memberStatus.invited", "Convidado"),
+    suspended: L.t("team.memberStatus.suspended", "Suspenso"),
+  })[status];
 
 const INVITE_STATUS_TONE: Record<OfficeTeamInviteStatus, "warn" | "success" | "neutral"> = {
   pending: "warn",
@@ -89,18 +95,13 @@ const INVITE_STATUS_TONE: Record<OfficeTeamInviteStatus, "warn" | "success" | "n
   expired: "neutral",
 };
 
-const INVITE_STATUS_LABEL: Record<OfficeTeamInviteStatus, string> = {
-  pending: "Pendente",
-  accepted: "Aceito",
-  expired: "Expirado",
-};
-
-function formatDate(iso?: string): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
+/** Situacao do convite, no idioma do `LocaleProvider`. */
+const inviteStatusLabel = (L: BlocosFormat, status: OfficeTeamInviteStatus): string =>
+  ({
+    pending: L.t("team.inviteStatus.pending", "Pendente"),
+    accepted: L.t("team.inviteStatus.accepted", "Aceito"),
+    expired: L.t("team.inviteStatus.expired", "Expirado"),
+  })[status];
 
 /* ------------------------------------------------------------------ */
 /* Bloco                                                                */
@@ -108,6 +109,9 @@ function formatDate(iso?: string): string {
 
 export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>) {
   const { data, onAction, variant = "list", state, connectors, onRequestConnector } = props;
+
+  const L = useBlocosLocale();
+  const { t } = L;
 
   const [showInvite, setShowInvite] = React.useState(false);
   const [inviteEmail, setInviteEmail] = React.useState("");
@@ -162,11 +166,14 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
   const header = (
     <SectionHeader
       eyebrow={data.office.name}
-      title="Equipe e acessos"
-      description="Quem tem acesso ao consultorio, com qual papel e por onde o acesso entrou."
+      title={t("team.title", "Equipe e acessos")}
+      description={t(
+        "team.description",
+        "Quem tem acesso ao consultorio, com qual papel e por onde o acesso entrou.",
+      )}
       actions={
         <Button icon={<UserPlus className="h-4 w-4" aria-hidden />} onClick={() => setShowInvite((v) => !v)}>
-          Convidar
+          {t("team.invite", "Convidar")}
         </Button>
       }
     />
@@ -177,32 +184,38 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
   const inviteForm = showInvite ? (
     <Panel tone="outline" padding="md" className="flex flex-col gap-4">
       <form onSubmit={handleInvite} className="flex flex-col gap-3 sm:flex-row sm:items-end" noValidate>
-        <Field label="E-mail do convidado" htmlFor="office-team-invite-email" className="flex-1">
+        <Field
+          label={t("team.inviteForm.emailLabel", "E-mail do convidado")}
+          htmlFor="office-team-invite-email"
+          className="flex-1"
+        >
           <Input
             id="office-team-invite-email"
             type="email"
             inputMode="email"
-            placeholder="convidado@exemplo.com.br"
+            placeholder={t("team.inviteForm.emailPlaceholder", "convidado@exemplo.com.br")}
             value={inviteEmail}
             onChange={(event) => setInviteEmail(event.target.value)}
           />
         </Field>
-        <Field label="Papel" htmlFor="office-team-invite-role" className="sm:w-56">
+        <Field label={t("team.inviteForm.roleLabel", "Papel")} htmlFor="office-team-invite-role" className="sm:w-56">
           <Select
             id="office-team-invite-role"
             value={inviteRole}
             onChange={(event) => setInviteRole(event.target.value as OfficeTeamRole)}
           >
-            <option value="nutritionist">Nutricionista</option>
-            <option value="receptionist">Recepcionista</option>
-            <option value="owner">Dono do consultorio</option>
+            <option value="nutritionist">{roleLabel(L, "nutritionist")}</option>
+            <option value="receptionist">{roleLabel(L, "receptionist")}</option>
+            <option value="owner">{roleLabel(L, "owner")}</option>
           </Select>
         </Field>
-        <Button type="submit">Enviar convite</Button>
+        <Button type="submit">{t("team.inviteForm.submit", "Enviar convite")}</Button>
       </form>
       <p className="bloco-micro text-fg-faint">
-        O convite vira um link com token de uso unico. Voce ve apenas o final do hash — o token em
-        claro nunca e devolvido ao navegador.
+        {t(
+          "team.inviteForm.hint",
+          "O convite vira um link com token de uso unico. Voce ve apenas o final do hash — o token em claro nunca e devolvido ao navegador.",
+        )}
       </p>
     </Panel>
   ) : null;
@@ -213,12 +226,14 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
     <Panel tone="glass" padding="md" className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <Link2 className="h-4 w-4 text-accent-ink" aria-hidden />
-        <p className="bloco-headline">Convites por link</p>
+        <p className="bloco-headline">{t("team.invites.title", "Convites por link")}</p>
         <Badge tone="outline">{pendingInvites.length}</Badge>
       </div>
 
       {data.invites.length === 0 ? (
-        <p className="bloco-caption text-fg-muted">Nenhum convite enviado ainda.</p>
+        <p className="bloco-caption text-fg-muted">
+          {t("team.invites.empty", "Nenhum convite enviado ainda.")}
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
           {data.invites.map((invite) => (
@@ -229,14 +244,14 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
               <div className="min-w-0">
                 <p className="truncate bloco-control text-fg">{invite.email}</p>
                 <p className="bloco-caption text-fg-muted">
-                  {ROLE_LABEL[invite.role]} · token{" "}
-                  <span className="bloco-mono text-fg-secondary">{invite.tokenPreview}</span> · expira em{" "}
-                  {formatDate(invite.expiresAt)}
+                  {roleLabel(L, invite.role)} · {t("team.invites.token", "token")}{" "}
+                  <span className="bloco-mono text-fg-secondary">{invite.tokenPreview}</span> ·{" "}
+                  {t("team.invites.expiresAt", "expira em {date}", { date: L.date(invite.expiresAt) })}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Badge tone={INVITE_STATUS_TONE[invite.status]}>
-                  {INVITE_STATUS_LABEL[invite.status]}
+                  {inviteStatusLabel(L, invite.status)}
                 </Badge>
                 {invite.status === "pending" ? (
                   <>
@@ -244,19 +259,23 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
                       variant="ghost"
                       size="sm"
                       icon={<Link2 className="h-3.5 w-3.5" aria-hidden />}
-                      aria-label={`Copiar link do convite de ${invite.email}`}
+                      aria-label={t("team.invites.copyLabel", "Copiar link do convite de {email}", {
+                        email: invite.email,
+                      })}
                       onClick={() => handleCopyInvite(invite)}
                     >
-                      Copiar link
+                      {t("team.invites.copy", "Copiar link")}
                     </Button>
                     <Button
                       variant="danger-ghost"
                       size="sm"
                       icon={<Trash2 className="h-3.5 w-3.5" aria-hidden />}
-                      aria-label={`Revogar convite de ${invite.email}`}
+                      aria-label={t("team.invites.revokeLabel", "Revogar convite de {email}", {
+                        email: invite.email,
+                      })}
                       onClick={() => handleRevokeInvite(invite)}
                     >
-                      Revogar
+                      {t("team.invites.revoke", "Revogar")}
                     </Button>
                   </>
                 ) : null}
@@ -279,30 +298,36 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
           size="sm"
           icon={<UserMinus className="h-3.5 w-3.5" aria-hidden />}
           disabled={isPlatformAccess || member.role === "receptionist"}
-          aria-label={`Rebaixar ${member.name}`}
+          aria-label={t("team.member.demoteLabel", "Rebaixar {name}", { name: member.name })}
           title={
             isPlatformAccess
-              ? "Acesso do dono da plataforma nao pode ser rebaixado"
-              : "Rebaixar o papel deste membro"
+              ? t(
+                  "team.member.demoteTitle.platform",
+                  "Acesso do dono da plataforma nao pode ser rebaixado",
+                )
+              : t("team.member.demoteTitle.default", "Rebaixar o papel deste membro")
           }
           onClick={() => handleDemote(member)}
         >
-          Rebaixar
+          {t("team.member.demote", "Rebaixar")}
         </Button>
         <Button
           variant="danger-ghost"
           size="sm"
           icon={<Trash2 className="h-3.5 w-3.5" aria-hidden />}
           disabled={isPlatformAccess}
-          aria-label={`Remover ${member.name} da equipe`}
+          aria-label={t("team.member.removeLabel", "Remover {name} da equipe", { name: member.name })}
           title={
             isPlatformAccess
-              ? "Acesso do dono da plataforma nao pode ser removido"
-              : "Remover o acesso deste membro"
+              ? t(
+                  "team.member.removeTitle.platform",
+                  "Acesso do dono da plataforma nao pode ser removido",
+                )
+              : t("team.member.removeTitle.default", "Remover o acesso deste membro")
           }
           onClick={() => handleRemove(member)}
         >
-          Remover
+          {t("team.member.remove", "Remover")}
         </Button>
       </div>
     );
@@ -340,17 +365,17 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
 
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={member.role === "owner" ? "accent" : "neutral"}>
-                {ROLE_LABEL[member.role]}
+                {roleLabel(L, member.role)}
               </Badge>
               {isPlatformAccess ? (
                 <Badge tone="accent" icon={<Crown className="h-3 w-3" aria-hidden />}>
-                  Acesso do dono da plataforma
+                  {t("team.access.platform", "Acesso do dono da plataforma")}
                 </Badge>
               ) : (
-                <Badge tone="outline">Membro do consultorio</Badge>
+                <Badge tone="outline">{t("team.access.member", "Membro do consultorio")}</Badge>
               )}
               <Badge tone={MEMBER_STATUS_TONE[member.status]}>
-                {MEMBER_STATUS_LABEL[member.status]}
+                {memberStatusLabel(L, member.status)}
               </Badge>
             </div>
 
@@ -383,31 +408,34 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
                 </div>
               </div>
               <Badge tone={MEMBER_STATUS_TONE[member.status]}>
-                {MEMBER_STATUS_LABEL[member.status]}
+                {memberStatusLabel(L, member.status)}
               </Badge>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={member.role === "owner" ? "accent" : "neutral"}>
-                {ROLE_LABEL[member.role]}
+                {roleLabel(L, member.role)}
               </Badge>
               {isPlatformAccess ? (
                 <Badge tone="accent" icon={<Crown className="h-3 w-3" aria-hidden />}>
-                  Acesso do dono da plataforma
+                  {t("team.access.platform", "Acesso do dono da plataforma")}
                 </Badge>
               ) : (
-                <Badge tone="outline">Membro do consultorio</Badge>
+                <Badge tone="outline">{t("team.access.member", "Membro do consultorio")}</Badge>
               )}
             </div>
 
             <p className="bloco-micro text-fg-faint">
-              Entrou em {formatDate(member.joinedAt)}
+              {t("team.member.joinedAt", "Entrou em {date}", { date: L.date(member.joinedAt) })}
               {member.phone ? ` · ${member.phone}` : ""}
             </p>
 
             {isPlatformAccess ? (
               <p className="bloco-micro text-accent-ink">
-                Este acesso vem do dono da plataforma e nao pode ser rebaixado nem removido aqui.
+                {t(
+                  "team.member.platformNote",
+                  "Este acesso vem do dono da plataforma e nao pode ser rebaixado nem removido aqui.",
+                )}
               </p>
             ) : null}
 
@@ -427,7 +455,7 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
       columns={[
         {
           key: "name",
-          header: "Membro",
+          header: t("team.col.member", "Membro"),
           render: (member) => (
             <div className="flex items-center gap-2">
               <Avatar name={member.name} size={28} />
@@ -440,42 +468,42 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
         },
         {
           key: "role",
-          header: "Papel",
+          header: t("team.col.role", "Papel"),
           render: (member) => (
             <Badge tone={member.role === "owner" ? "accent" : "neutral"}>
-              {ROLE_LABEL[member.role]}
+              {roleLabel(L, member.role)}
             </Badge>
           ),
         },
         {
           key: "access",
-          header: "Origem do acesso",
+          header: t("team.col.access", "Origem do acesso"),
           render: (member) =>
             member.accessSource === "platform" ? (
               <Badge tone="accent" icon={<Crown className="h-3 w-3" aria-hidden />}>
-                Acesso do dono da plataforma
+                {t("team.access.platform", "Acesso do dono da plataforma")}
               </Badge>
             ) : (
-              <Badge tone="outline">Membro do consultorio</Badge>
+              <Badge tone="outline">{t("team.access.member", "Membro do consultorio")}</Badge>
             ),
         },
         {
           key: "status",
-          header: "Status",
+          header: t("team.col.status", "Status"),
           render: (member) => (
             <Badge tone={MEMBER_STATUS_TONE[member.status]}>
-              {MEMBER_STATUS_LABEL[member.status]}
+              {memberStatusLabel(L, member.status)}
             </Badge>
           ),
         },
         {
           key: "joinedAt",
-          header: "Entrou em",
-          render: (member) => formatDate(member.joinedAt),
+          header: t("team.col.joinedAt", "Entrou em"),
+          render: (member) => L.date(member.joinedAt),
         },
         {
           key: "actions",
-          header: "Acoes",
+          header: t("team.col.actions", "Acoes"),
           align: "right",
           render: (member) => memberActions(member),
         },
@@ -494,8 +522,11 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
       empty={
         <EmptyState
           icon={<UsersRound className="h-5 w-5" aria-hidden />}
-          title="Nenhum membro ainda"
-          description="Convoque a equipe para o consultorio com um convite por link."
+          title={t("team.empty.title", "Nenhum membro ainda")}
+          description={t(
+            "team.empty.description",
+            "Convoque a equipe para o consultorio com um convite por link.",
+          )}
         />
       }
       className="flex flex-col gap-4"
@@ -510,9 +541,10 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
       >
         {platformMembers.length > 0 ? (
           <Callout tone="accent" icon={<Crown className="h-4 w-4" aria-hidden />}>
-            O dono da plataforma tem acesso total a este consultorio. O acesso marcado como
-            &quot;Acesso do dono da plataforma&quot; nao pode ser rebaixado nem removido pelo dono do
-            consultorio.
+            {t(
+              "team.callout.platformAccess",
+              "O dono da plataforma tem acesso total a este consultorio. O acesso marcado como \"Acesso do dono da plataforma\" nao pode ser rebaixado nem removido pelo dono do consultorio.",
+            )}
           </Callout>
         ) : null}
 
@@ -523,8 +555,10 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
 
         <p className="bloco-micro text-fg-faint">
           <Mail className="mr-1 inline h-3.5 w-3.5" aria-hidden />
-          Convites pendentes expiram em 7 dias. O token do convite e exibido apenas como hash
-          parcial.
+          {t(
+            "team.footer.invites",
+            "Convites pendentes expiram em 7 dias. O token do convite e exibido apenas como hash parcial.",
+          )}
         </p>
       </motion.div>
 
@@ -535,24 +569,38 @@ export function OfficeTeam(props: BlockProps<OfficeTeamData, OfficeTeamVariant>)
         }}
         title={
           membroEmConfirmacao
-            ? `Remover ${membroEmConfirmacao.name} da equipe`
+            ? t("team.confirm.removeTitle", "Remover {name} da equipe", {
+                name: membroEmConfirmacao.name,
+              })
             : conviteEmConfirmacao
-              ? `Revogar o convite de ${conviteEmConfirmacao.email}`
-              : "Confirmar acao destrutiva"
+              ? t("team.confirm.revokeTitle", "Revogar o convite de {email}", {
+                  email: conviteEmConfirmacao.email,
+                })
+              : t("team.confirm.genericTitle", "Confirmar acao destrutiva")
         }
         description={
           membroEmConfirmacao
-            ? `${membroEmConfirmacao.name} perde o acesso ao consultorio assim que a remocao for confirmada. Para reverter, convide a pessoa novamente pelo link de convite.`
+            ? t(
+                "team.confirm.removeBody",
+                "{name} perde o acesso ao consultorio assim que a remocao for confirmada. Para reverter, convide a pessoa novamente pelo link de convite.",
+                { name: membroEmConfirmacao.name },
+              )
             : conviteEmConfirmacao
-              ? `O link de convite de ${conviteEmConfirmacao.email} deixa de valer e o convite pendente e descartado. Para reverter, envie um novo convite por e-mail.`
-              : "Esta acao nao pode ser desfeita pela interface."
+              ? t(
+                  "team.confirm.revokeBody",
+                  "O link de convite de {email} deixa de valer e o convite pendente e descartado. Para reverter, envie um novo convite por e-mail.",
+                  { email: conviteEmConfirmacao.email },
+                )
+              : t("team.confirm.genericBody", "Esta acao nao pode ser desfeita pela interface.")
         }
         confirmLabel={
           membroEmConfirmacao
-            ? `Remover ${primeiroNome(membroEmConfirmacao.name)}`
+            ? t("team.confirm.remove", "Remover {name}", {
+                name: primeiroNome(membroEmConfirmacao.name),
+              })
             : conviteEmConfirmacao
-              ? "Revogar convite"
-              : "Confirmar"
+              ? t("team.confirm.revoke", "Revogar convite")
+              : t("team.confirm.confirm", "Confirmar")
         }
         onConfirm={() => {
           if (!confirmando) return;

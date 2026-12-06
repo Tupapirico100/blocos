@@ -11,10 +11,11 @@ import {
   LayoutTemplate,
   UserCheck,
 } from "lucide-react";
-import { Avatar, Badge, Button, EmptyState, IconButton, Panel, Skeleton, Textarea } from "@blocos/ui";
+import { Avatar, Badge, Button, EmptyState, IconButton, Panel, Skeleton, Textarea, useBlocosLocale } from "@blocos/ui";
+import type { BlocosFormat } from "@blocos/ui";
 import { BlockFrame, requiresOf, rolesOf } from "../shared/index.js";
 import type { BlockProps } from "../shared/index.js";
-import { formatDateTime, formatPhone, formatTime, isWithin24h } from "./format.js";
+import { formatPhone, isWithin24h } from "./format.js";
 import { inboxWhatsappRecipe } from "./inbox-whatsapp.recipe.js";
 
 /* ------------------------------------------------------------------ */
@@ -81,6 +82,9 @@ export function InboxWhatsapp(
     className,
   } = props;
 
+  const L = useBlocosLocale();
+  const { t } = L;
+
   const now = React.useMemo(() => (data.now ? new Date(data.now) : new Date()), [data.now]);
 
   const [selectedId, setSelectedId] = React.useState<string | null>(
@@ -118,6 +122,7 @@ export function InboxWhatsapp(
       conversations={data.conversations}
       now={now}
       selectedId={active?.id}
+      L={L}
       onSelect={setSelectedId}
     />
   );
@@ -130,6 +135,7 @@ export function InboxWhatsapp(
       quickReplies={data.quickReplies}
       draft={draft}
       templateOpen={templateOpen}
+      L={L}
       onDraftChange={setDraft}
       onToggleTemplates={() => setTemplateOpen((open) => !open)}
       onSend={send}
@@ -139,8 +145,8 @@ export function InboxWhatsapp(
   ) : (
     <EmptyState
       icon={<MessageSquareText size={20} aria-hidden />}
-      title="Nenhuma conversa"
-      description="Quando alguem escrever no WhatsApp, a conversa aparece aqui."
+      title={t("inbox.emptyTitle", "Nenhuma conversa")}
+      description={t("inbox.emptyDescription", "Quando alguem escrever no WhatsApp, a conversa aparece aqui.")}
     />
   );
 
@@ -168,8 +174,11 @@ export function InboxWhatsapp(
       empty={
         <EmptyState
           icon={<MessageSquareText size={20} aria-hidden />}
-          title="Caixa de entrada vazia"
-          description="Nenhuma conversa recebida pelo WhatsApp do consultorio ainda. Quando alguem escrever, a conversa aparece aqui."
+          title={t("inbox.inboxEmptyTitle", "Caixa de entrada vazia")}
+          description={t(
+            "inbox.inboxEmptyDescription",
+            "Nenhuma conversa recebida pelo WhatsApp do consultorio ainda. Quando alguem escrever, a conversa aparece aqui.",
+          )}
         />
       }
         recipe={inboxWhatsappRecipe}
@@ -204,13 +213,16 @@ function ConversationList({
   conversations,
   now,
   selectedId,
+  L,
   onSelect,
 }: {
   conversations: Conversation[];
   now: Date;
   selectedId?: string;
+  L: BlocosFormat;
   onSelect: (id: string) => void;
 }) {
+  const { t } = L;
   const [query, setQuery] = React.useState("");
 
   const filtered = conversations.filter((conversation) =>
@@ -221,7 +233,7 @@ function ConversationList({
     <div className="flex h-full flex-col">
       <div className="border-b border-border p-3">
         <label className="relative block">
-          <span className="sr-only">Buscar conversa</span>
+          <span className="sr-only">{t("inbox.searchLabel", "Buscar conversa")}</span>
           <Search
             size={14}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint"
@@ -231,7 +243,7 @@ function ConversationList({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar por nome"
+            placeholder={t("inbox.searchPlaceholder", "Buscar por nome")}
             className="h-9 w-full rounded-[var(--r-md)] border border-border bg-surface-strong/60 pl-8 pr-3 bloco-control-sm text-fg placeholder:text-fg-faint focus:border-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-4 focus-visible:ring-accent/15"
           />
         </label>
@@ -241,7 +253,7 @@ function ConversationList({
       <ul className="bloco-scroll max-h-[420px] overflow-y-auto px-1 py-1">
         {filtered.length === 0 ? (
           <li className="p-4">
-            <p className="bloco-caption text-fg-muted">Nenhuma conversa encontrada.</p>
+            <p className="bloco-caption text-fg-muted">{t("inbox.noneFound", "Nenhuma conversa encontrada.")}</p>
           </li>
         ) : (
           filtered.map((conversation) => {
@@ -262,7 +274,7 @@ function ConversationList({
                     <span className="flex items-center justify-between gap-2">
                       <span className="bloco-headline truncate text-fg" title={conversation.name}>{conversation.name}</span>
                       <span className="bloco-micro shrink-0 text-fg-faint">
-                        {formatTime(conversation.lastMessageAt)}
+                        {L.time(conversation.lastMessageAt)}
                       </span>
                     </span>
                     <span
@@ -273,19 +285,19 @@ function ConversationList({
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-1">
                       {conversation.unread ? (
-                        <Badge tone="accent">{conversation.unread} nova(s)</Badge>
+                        <Badge tone="accent">{t("inbox.unread", "{count} nova(s)", { count: conversation.unread })}</Badge>
                       ) : null}
                       {conversation.allowed ? (
                         <Badge tone="success" icon={<ShieldCheck size={11} aria-hidden />}>
-                          Permitido
+                          {t("inbox.allowed", "Permitido")}
                         </Badge>
                       ) : (
                         <Badge tone="danger" icon={<Ban size={11} aria-hidden />}>
-                          Bloqueado
+                          {t("inbox.blocked", "Bloqueado")}
                         </Badge>
                       )}
                       <Badge tone={within ? "info" : "warn"} icon={<Clock size={11} aria-hidden />}>
-                        {within ? "Dentro da janela" : "Fora da janela"}
+                        {within ? t("inbox.withinWindow", "Dentro da janela") : t("inbox.outsideWindow", "Fora da janela")}
                       </Badge>
                     </span>
                   </span>
@@ -310,6 +322,7 @@ function ChatPanel({
   quickReplies,
   draft,
   templateOpen,
+  L,
   onDraftChange,
   onToggleTemplates,
   onSend,
@@ -322,12 +335,14 @@ function ChatPanel({
   quickReplies: string[];
   draft: string;
   templateOpen: boolean;
+  L: BlocosFormat;
   onDraftChange: (value: string) => void;
   onToggleTemplates: () => void;
   onSend: () => void;
   onSendTemplate: (templateId: string) => void;
   onAllow: () => void;
 }) {
+  const { t } = L;
   const within = isWithin24h(conversation.lastInboundAt, now);
   const allowed = conversation.allowed;
   const canSendFree = within && allowed;
@@ -351,15 +366,17 @@ function ChatPanel({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={within ? "info" : "warn"} icon={<Clock size={11} aria-hidden />}>
-            {within ? "Dentro da janela de 24h" : "Fora da janela — template necessario"}
+            {within
+              ? t("inbox.withinWindowLong", "Dentro da janela de 24h")
+              : t("inbox.outsideWindowLong", "Fora da janela — template necessario")}
           </Badge>
           {allowed ? (
             <Badge tone="success" icon={<ShieldCheck size={11} aria-hidden />}>
-              Na lista de permitidos
+              {t("inbox.onAllowList", "Na lista de permitidos")}
             </Badge>
           ) : (
             <Badge tone="danger" icon={<Ban size={11} aria-hidden />}>
-              Bloqueado
+              {t("inbox.blocked", "Bloqueado")}
             </Badge>
           )}
         </div>
@@ -368,8 +385,10 @@ function ChatPanel({
       {!allowed ? (
         <div className="border-b border-warn/25 bg-warn-soft px-4 py-2.5">
           <p className="bloco-caption text-warn">
-            Regra 11: este contato nao esta na lista de permitidos. Libere o atendimento antes de
-            responder.
+            {t(
+              "inbox.rule11",
+              "Regra 11: este contato nao esta na lista de permitidos. Libere o atendimento antes de responder.",
+            )}
           </p>
           <Button
             variant="secondary"
@@ -378,7 +397,7 @@ function ChatPanel({
             icon={<UserCheck size={14} aria-hidden />}
             onClick={onAllow}
           >
-            Permitir contato
+            {t("inbox.allowContact", "Permitir contato")}
           </Button>
         </div>
       ) : null}
@@ -401,11 +420,11 @@ function ChatPanel({
             >
               {message.templateId ? (
                 <p className="bloco-micro mb-1 flex items-center gap-1 text-fg-muted">
-                  <LayoutTemplate size={11} aria-hidden /> Template aprovado
+                  <LayoutTemplate size={11} aria-hidden /> {t("inbox.templateApproved", "Template aprovado")}
                 </p>
               ) : null}
               <p className="bloco-body whitespace-pre-wrap">{message.body}</p>
-              <p className="bloco-micro mt-1 text-fg-faint">{formatDateTime(message.at)}</p>
+              <p className="bloco-micro mt-1 text-fg-faint">{L.dateTime(message.at)}</p>
             </div>
           </motion.div>
         ))}
@@ -429,31 +448,34 @@ function ChatPanel({
 
         {!within ? (
           <p className="bloco-caption mb-2 text-warn">
-            Fora da janela de 24h: a mensagem livre nao e permitida. Envie um template aprovado.
+            {t(
+              "inbox.outsideWindowNotice",
+              "Fora da janela de 24h: a mensagem livre nao e permitida. Envie um template aprovado.",
+            )}
           </p>
         ) : null}
 
         <div className="flex items-end gap-2">
           <Textarea
             id="inbox-whatsapp-reply"
-            aria-label="Escreva a resposta para o contato"
+            aria-label={t("inbox.replyLabel", "Escreva a resposta para o contato")}
             value={draft}
             onChange={(event) => onDraftChange(event.target.value)}
             rows={2}
             disabled={!canSendFree}
             placeholder={
               !allowed
-                ? "Contato bloqueado — libere o atendimento para responder"
+                ? t("inbox.placeholderBlocked", "Contato bloqueado — libere o atendimento para responder")
                 : within
-                  ? "Escreva a resposta"
-                  : "Fora da janela: use um template aprovado"
+                  ? t("inbox.placeholderReply", "Escreva a resposta")
+                  : t("inbox.placeholderOutside", "Fora da janela: use um template aprovado")
             }
             className="min-h-[56px]"
           />
           <div className="flex items-center gap-1.5">
             <div className="relative">
               <IconButton
-                label="Enviar template aprovado"
+                label={t("inbox.templateButton", "Enviar template aprovado")}
                 variant="outline"
                 onClick={onToggleTemplates}
                 aria-expanded={templateOpen}
@@ -469,10 +491,10 @@ function ChatPanel({
                     transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
                     className="absolute right-0 z-20 mt-2 w-72 rounded-[var(--r-md)] border border-border bg-surface-solid p-1.5 shadow-[var(--shadow-3)]"
                   >
-                    <p className="bloco-micro px-2 py-1.5 text-fg-faint">Templates aprovados</p>
+                    <p className="bloco-micro px-2 py-1.5 text-fg-faint">{t("inbox.templatesTitle", "Templates aprovados")}</p>
                     {templates.length === 0 ? (
                       <p className="bloco-caption px-2 py-2 text-fg-muted">
-                        Nenhum template cadastrado.
+                        {t("inbox.noTemplates", "Nenhum template cadastrado.")}
                       </p>
                     ) : (
                       templates.map((template) => (
@@ -500,7 +522,7 @@ function ChatPanel({
               disabled={!canSendFree || draft.trim().length === 0}
               icon={<Send size={15} aria-hidden />}
             >
-              Enviar
+              {t("inbox.send", "Enviar")}
             </Button>
           </div>
         </div>
