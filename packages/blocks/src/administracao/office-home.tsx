@@ -71,36 +71,52 @@ export function OfficeHome(props: BlockProps<OfficeHomeData, OfficeHomeVariant>)
         </header>
 
         <nav aria-label={t("officeHome.areasLabel", "Areas do consultorio")}>
-          <ul
-            className={cn(
-              "m-0 grid list-none gap-3 p-0",
-              variant === "cards" ? "@container grid-cols-1 @[520px]:grid-cols-2 @[860px]:grid-cols-3" : "grid-cols-1",
-            )}
-          >
-            {data.areas.map((area) => (
-              <li key={area.href}>
-                <Panel
-                  tone="solid"
-                  padding="md"
-                  className="h-full transition-colors hover:border-border-strong"
-                >
+          {variant === "cards" ? (
+            <ul className="m-0 grid list-none gap-3 p-0 @container grid-cols-1 @[520px]:grid-cols-2 @[860px]:grid-cols-3">
+              {data.areas.map((area) => (
+                <li key={area.href}>
+                  <Panel
+                    tone="solid"
+                    padding="md"
+                    className="h-full transition-colors hover:border-border-strong"
+                  >
+                    <a
+                      href={area.href}
+                      onClick={() => void onAction?.("nav.open", { href: area.href })}
+                      className="group flex h-full flex-col gap-1 rounded-[var(--r-md)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <strong className="bloco-headline break-words text-fg">{area.title}</strong>
+                        <ArrowRight
+                          className="h-4 w-4 shrink-0 text-fg-faint transition-transform group-hover:translate-x-0.5"
+                          aria-hidden
+                        />
+                      </span>
+                      <span className="bloco-caption break-words text-fg-muted">{area.description}</span>
+                    </a>
+                  </Panel>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="m-0 flex list-none flex-col divide-y divide-border rounded-[var(--r-lg)] border border-border p-0">
+              {data.areas.map((area) => (
+                <li key={area.href}>
                   <a
                     href={area.href}
-                    className="group flex h-full flex-col gap-1 rounded-[var(--r-md)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    onClick={() => void onAction?.("nav.open", { href: area.href })}
+                    className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-active focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <strong className="bloco-headline break-words text-fg">{area.title}</strong>
-                      <ArrowRight
-                        className="h-4 w-4 shrink-0 text-fg-faint transition-transform group-hover:translate-x-0.5"
-                        aria-hidden
-                      />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <strong className="bloco-callout break-words text-fg">{area.title}</strong>
+                      <span className="bloco-caption break-words text-fg-muted">{area.description}</span>
                     </span>
-                    <span className="bloco-caption break-words text-fg-muted">{area.description}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-fg-faint" aria-hidden />
                   </a>
-                </Panel>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          )}
         </nav>
       </div>
     </BlockFrame>

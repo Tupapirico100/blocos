@@ -124,7 +124,7 @@ export function AuthLogin(props: BlockProps<AuthLoginData, AuthLoginVariant>) {
           <button
             type="button"
             onClick={handleRecovery}
-            className="-mx-1 inline-flex min-h-8 items-center rounded-[var(--r-sm)] px-1 bloco-label font-medium text-accent-ink transition-colors hover:text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="-mx-1 inline-flex min-h-9 items-center rounded-[var(--r-sm)] px-1 bloco-label font-medium text-accent-ink transition-colors hover:text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {t("auth.login.forgot", "Esqueci minha senha")}
           </button>

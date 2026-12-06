@@ -94,24 +94,48 @@ export function OfficeSwitcher(props: BlockProps<OfficeSwitcherData, OfficeSwitc
           </Button>
         </header>
 
-        <ul
-          className={cn(
-            "m-0 grid list-none gap-3 p-0",
-            variant === "cards" ? "@container grid-cols-1 @[520px]:grid-cols-2" : "grid-cols-1",
-          )}
-        >
-          {data.offices.map((office) => (
-            <li key={office.id}>
-              <Panel tone="solid" padding="md" className="h-full">
+        {variant === "cards" ? (
+          <ul className="m-0 grid list-none gap-3 p-0 @container grid-cols-1 @[520px]:grid-cols-2">
+            {data.offices.map((office) => (
+              <li key={office.id}>
+                <Panel tone="solid" padding="md" className="h-full">
+                  <button
+                    type="button"
+                    onClick={() => void onAction?.("office.switch", { officeId: office.id })}
+                    className="flex w-full items-center justify-between gap-3 rounded-[var(--r-md)] text-left focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <span className="flex min-w-0 items-start gap-2">
+                      <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-fg-faint" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="bloco-headline block break-words text-fg">{office.name}</span>
+                        <span className="bloco-caption block break-words text-fg-muted">
+                          {office.roleLabel}
+                        </span>
+                      </span>
+                    </span>
+                    {office.accessSource === "platform" ? (
+                      <Badge tone="accent" icon={<ShieldCheck className="h-3 w-3" aria-hidden />} className="shrink-0">
+                        {office.accessLabel ?? t("officeSwitcher.platformAccess", "Acesso da plataforma")}
+                      </Badge>
+                    ) : null}
+                  </button>
+                </Panel>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ul className="m-0 flex list-none flex-col divide-y divide-border rounded-[var(--r-lg)] border border-border p-0">
+            {data.offices.map((office) => (
+              <li key={office.id}>
                 <button
                   type="button"
                   onClick={() => void onAction?.("office.switch", { officeId: office.id })}
-                  className="flex w-full items-center justify-between gap-3 rounded-[var(--r-md)] text-left focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-active focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  <span className="flex min-w-0 items-start gap-2">
-                    <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-fg-faint" aria-hidden />
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Building2 className="h-4 w-4 shrink-0 text-fg-faint" aria-hidden />
                     <span className="min-w-0">
-                      <span className="bloco-headline block break-words text-fg">{office.name}</span>
+                      <span className="bloco-callout block break-words text-fg">{office.name}</span>
                       <span className="bloco-caption block break-words text-fg-muted">
                         {office.roleLabel}
                       </span>
@@ -123,10 +147,10 @@ export function OfficeSwitcher(props: BlockProps<OfficeSwitcherData, OfficeSwitc
                     </Badge>
                   ) : null}
                 </button>
-              </Panel>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </BlockFrame>
   );

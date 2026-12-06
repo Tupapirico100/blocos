@@ -20,7 +20,19 @@ export const officeHomeRecipe = defineBlock({
       mockable: true,
     },
   ],
-  actions: [],
+  actions: [
+    {
+      id: "nav.open",
+      title: "Abrir uma area do consultorio",
+      description:
+        "Use quando o usuario clicar num cartao de area. A navegacao acontece pelo href do proprio link; a acao existe para o app interceptar ou auditar a navegacao.",
+      http: { method: "GET", path: "/:area" },
+      readOnly: true,
+      permissions: ["owner", "nutritionist", "receptionist", "employee", "admin"],
+      connectors: ["database"],
+      states: ["success", "error"],
+    },
+  ],
   connectors: [
     {
       id: "database",

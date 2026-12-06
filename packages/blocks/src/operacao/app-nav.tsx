@@ -64,8 +64,8 @@ export function AppNav(props: BlockProps<AppNavData, AppNavVariant>) {
   const linkList = (
     <ul
       className={cn(
-        "m-0 flex list-none gap-1 p-0",
         variant === "sidebar" ? "flex-col" : "flex-row flex-wrap items-center",
+        "m-0 flex list-none gap-1 p-0",
       )}
     >
       {links.map((link) => {
@@ -149,10 +149,10 @@ export function AppNav(props: BlockProps<AppNavData, AppNavVariant>) {
         {/* Tela larga: marca, links e conta. */}
         <div
           className={cn(
-            "hidden lg:flex",
             variant === "sidebar"
-              ? "w-full flex-col gap-4"
-              : "w-full flex-row items-center justify-between gap-6",
+              ? "flex-col gap-4"
+              : "flex-row items-center justify-between gap-6",
+            "hidden w-full lg:flex",
           )}
         >
           {brandLink}
