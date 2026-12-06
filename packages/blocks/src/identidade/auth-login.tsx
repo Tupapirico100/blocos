@@ -4,6 +4,7 @@ import { ArrowRight, KeyRound, Mail, ShieldCheck, Sparkles } from "lucide-react"
 import { Badge, Button, Callout, Field, Input, Panel, useBlocosLocale } from "@blocos/ui";
 import { BlockFrame, requiresOf, rolesOf, type BlockProps } from "../shared/index.js";
 import { AuthCodeInput } from "./code-input.js";
+import { AuthPasswordInput } from "./password-input.js";
 import { authLoginRecipe } from "./auth-login.recipe.js";
 
 /* ------------------------------------------------------------------ */
@@ -129,9 +130,8 @@ export function AuthLogin(props: BlockProps<AuthLoginData, AuthLoginVariant>) {
           </button>
         }
       >
-        <Input
+        <AuthPasswordInput
           id="auth-login-password"
-          type="password"
           autoComplete="current-password"
           placeholder={t("auth.login.passwordPlaceholder", "Sua senha")}
           value={password}
@@ -161,13 +161,18 @@ export function AuthLogin(props: BlockProps<AuthLoginData, AuthLoginVariant>) {
         />
       </Field>
       <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={handleResend}
-          className="inline-flex min-h-8 items-center rounded-[var(--r-sm)] bloco-control-sm text-accent-ink transition-colors hover:text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {t("auth.login.resend", "Reenviar codigo")}
-        </button>
+        {/* TOTP nao se reenvia: o codigo e gerado no autenticador. */}
+        {(data.method ?? "totp") === "totp" ? (
+          <span />
+        ) : (
+          <button
+            type="button"
+            onClick={handleResend}
+            className="inline-flex min-h-8 items-center rounded-[var(--r-sm)] bloco-control-sm text-accent-ink transition-colors hover:text-accent-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {t("auth.login.resend", "Reenviar codigo")}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void onAction?.("auth.twoFactor.cancel", { challengeId: data.challengeId })}

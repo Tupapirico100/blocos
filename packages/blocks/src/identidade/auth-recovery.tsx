@@ -4,6 +4,7 @@ import { ArrowRight, Check, KeyRound, Link2, Lock, Mail, ShieldCheck } from "luc
 import { Button, Callout, Field, Input, Panel, ProgressBar, cn, useBlocosLocale } from "@blocos/ui";
 import { BlockFrame, requiresOf, rolesOf, type BlockProps } from "../shared/index.js";
 import { authRecoveryRecipe } from "./auth-recovery.recipe.js";
+import { AuthPasswordInput } from "./password-input.js";
 
 /* ------------------------------------------------------------------ */
 /* Contrato de dados                                                    */
@@ -217,9 +218,8 @@ export function AuthRecovery(props: BlockProps<AuthRecoveryData, AuthRecoveryVar
       ) : null}
 
       <Field label={t("auth.recovery.newPassword", "Nova senha")} htmlFor="auth-recovery-password" required>
-        <Input
+        <AuthPasswordInput
           id="auth-recovery-password"
-          type="password"
           autoComplete="new-password"
           placeholder={t("auth.recovery.newPasswordPlaceholder", "Escolha uma senha forte")}
           value={password}
@@ -274,9 +274,8 @@ export function AuthRecovery(props: BlockProps<AuthRecoveryData, AuthRecoveryVar
         required
         error={confirmationError}
       >
-        <Input
+        <AuthPasswordInput
           id="auth-recovery-confirmation"
-          type="password"
           autoComplete="new-password"
           placeholder={t("auth.recovery.confirmPlaceholder", "Repita a nova senha")}
           value={confirmation}
