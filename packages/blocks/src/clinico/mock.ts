@@ -7,6 +7,7 @@
 import type { PatientsListData } from "./patients-list.js";
 import type { PatientChartData } from "./patient-chart.js";
 import type { ClinicalEntryData } from "./clinical-entry.js";
+import type { TagsManagerData } from "./tags-manager.js";
 
 /* ------------------------------------------------------------------ */
 /* Pacientes                                                            */
@@ -189,11 +190,128 @@ export const clinicalEntryBlockedMock: ClinicalEntryData = {
 /* Pacote completo                                                      */
 /* ------------------------------------------------------------------ */
 
+
+
+/* ------------------------------------------------------------------ */
+/* Gestao de etiquetas e regras                                         */
+/* ------------------------------------------------------------------ */
+
+export const tagsManagerMock: TagsManagerData = {
+  canManage: true,
+  feedback: { tone: "success", message: "Etiqueta criada." },
+  colorOptions: [
+    { value: "gray", label: "Cinza" },
+    { value: "blue", label: "Azul" },
+    { value: "green", label: "Verde" },
+    { value: "amber", label: "Ambar" },
+    { value: "red", label: "Vermelho" },
+    { value: "violet", label: "Violeta" },
+  ],
+  eventOptions: [
+    { value: "appointment.attended", label: "Consulta atendida" },
+    { value: "payment.recorded", label: "Pagamento registrado" },
+    { value: "patient.created", label: "Paciente cadastrado" },
+    { value: "appointment.created", label: "Consulta criada" },
+  ],
+  toggle: {
+    label: "Esta etiqueta pode sair do consultorio",
+    hint: "So o dono libera. Uma etiqueta com preco ou procedimento nao sai do consultorio.",
+  },
+  tags: [
+    {
+      id: "tag_001",
+      name: "VIP",
+      color: "violet",
+      count: 12,
+      note: "Prioridade no atendimento",
+      toggle: { label: "Esta etiqueta pode sair do consultorio", checked: false },
+      actions: [
+        { id: "tag.update", label: "Editar etiqueta" },
+        { id: "tag.open", label: "Ver pacientes" },
+        { id: "tag.delete", label: "Apagar etiqueta", tone: "danger" },
+      ],
+    },
+    {
+      id: "tag_002",
+      name: "Indicacao",
+      color: "green",
+      count: 8,
+      note: "Veio por indicacao de outro paciente",
+      toggle: { label: "Esta etiqueta pode sair do consultorio", checked: true },
+      actions: [
+        { id: "tag.update", label: "Editar etiqueta" },
+        { id: "tag.open", label: "Ver pacientes" },
+        { id: "tag.delete", label: "Apagar etiqueta", tone: "danger" },
+      ],
+    },
+    {
+      id: "tag_003",
+      name: "Pacote trimestral",
+      color: "amber",
+      count: 5,
+      note: "Pacote com saldo",
+      toggle: { label: "Esta etiqueta pode sair do consultorio", checked: false },
+      actions: [
+        { id: "tag.update", label: "Editar etiqueta" },
+        { id: "tag.open", label: "Ver pacientes" },
+        { id: "tag.delete", label: "Apagar etiqueta", tone: "danger" },
+      ],
+    },
+    {
+      id: "tag_004",
+      name: "Pagamento adiantado",
+      color: "blue",
+      count: 3,
+      note: "Quitou o pacote",
+      toggle: { label: "Esta etiqueta pode sair do consultorio", checked: true },
+      actions: [
+        { id: "tag.update", label: "Editar etiqueta" },
+        { id: "tag.open", label: "Ver pacientes" },
+        { id: "tag.delete", label: "Apagar etiqueta", tone: "danger" },
+      ],
+    },
+    {
+      id: "tag_005",
+      name: "Retorno em 30 dias",
+      color: "gray",
+      count: 21,
+      note: "Aguardando retorno",
+      actions: [
+        { id: "tag.update", label: "Editar etiqueta" },
+        { id: "tag.open", label: "Ver pacientes" },
+        { id: "tag.delete", label: "Apagar etiqueta", tone: "danger" },
+      ],
+    },
+  ],
+  rules: [
+    {
+      id: "rule_001",
+      event: "Consulta atendida",
+      eventCode: "appointment.attended",
+      tagName: "Retorno em 30 dias",
+    },
+    {
+      id: "rule_002",
+      event: "Pagamento registrado",
+      eventCode: "payment.recorded",
+      tagName: "Pacote trimestral",
+    },
+    {
+      id: "rule_003",
+      event: "Consulta criada",
+      eventCode: "appointment.created",
+      tagName: "Retorno em 30 dias",
+    },
+  ],
+};
+
+
 export const clinicoMock = {
   patientsList: patientsListMock,
   patientChart: patientChartMock,
   clinicalEntry: clinicalEntryMock,
   clinicalEntryBlocked: clinicalEntryBlockedMock,
+  tagsManager: tagsManagerMock,
 };
 
 export type ClinicoMock = typeof clinicoMock;

@@ -6,8 +6,11 @@ import {
   IconButton,
   Panel,
   SectionHeader,
+  useBlocosLocale,
+  type BlocosFormat,
   type Column,
-} from "@blocos/ui";import { formatMinutes, minutesSinceMidnight, utcToLocal } from "@blocos/core";
+} from "@blocos/ui";
+import { formatMinutes, minutesSinceMidnight, utcToLocal } from "@blocos/core";
 import { CalendarOff, Clock3, LockOpen, Unlock } from "lucide-react";
 import { BlockFrame, requiresOf, rolesOf, type BlockProps } from "../shared/index.js";
 import { availabilityRecipe } from "./availability.recipe.js";
@@ -70,8 +73,39 @@ export interface AvailabilityData {
 /* ------------------------------------------------------------------ */
 
 const TZ = "America/Sao_Paulo";
-const WEEKDAYS = ["Domingo", "Segunda", "Terca", "Quarta", "Quinta", "Sexta", "Sabado"];
-const WEEKDAYS_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
+/** Dias da semana em pt-BR. Cada nome tem a sua propria chave de traducao. */
+const WEEKDAYS: Array<{ key: string; label: string }> = [
+  { key: "domingo", label: "Domingo" },
+  { key: "segunda", label: "Segunda" },
+  { key: "terca", label: "Terca" },
+  { key: "quarta", label: "Quarta" },
+  { key: "quinta", label: "Quinta" },
+  { key: "sexta", label: "Sexta" },
+  { key: "sabado", label: "Sabado" },
+];
+const WEEKDAYS_SHORT: Array<{ key: string; label: string }> = [
+  { key: "dom", label: "Dom" },
+  { key: "seg", label: "Seg" },
+  { key: "ter", label: "Ter" },
+  { key: "qua", label: "Qua" },
+  { key: "qui", label: "Qui" },
+  { key: "sex", label: "Sex" },
+  { key: "sab", label: "Sab" },
+];
+
+/** Nome do dia da semana, traduzido ("—" quando o indice nao existe). */
+function weekdayLabel(L: BlocosFormat, index: number): string {
+  const day = WEEKDAYS[index];
+  if (!day) return "—";
+  return L.t(`availability.weekday.${day.key}`, day.label);
+}
+
+/** Nome curto do dia da semana, traduzido. */
+function weekdayShortLabel(L: BlocosFormat, index: number): string {
+  const day = WEEKDAYS_SHORT[index];
+  if (!day) return "—";
+  return L.t(`availability.weekdayShort.${day.key}`, day.label);
+}
 
 /** Dia da semana a partir de uma data local (YYYY-MM-DD), sem depender do fuso da maquina. */
 function weekdayOf(dateKey: string): number {
@@ -97,6 +131,7 @@ interface SlotState {
 }
 
 function freeSlots(
+  L: BlocosFormat,
   data: AvailabilityData,
   professionalId: string,
   date: string,
@@ -128,7 +163,7 @@ function freeSlots(
         start: t,
         end: t + step,
         free: !busy,
-        reason: busy ? "Atendimento marcado" : undefined,
+        reason: busy ? L.t("availability.appointmentBooked", "Atendimento marcado") : undefined,
       });
     }
   }
@@ -149,6 +184,8 @@ export function Availability(props: BlockProps<AvailabilityData, AvailabilityVar
     onRequestConnector,
     className,
   } = props;
+  const L = useBlocosLocale();
+  const { t } = L;
 
   const professionals = data.professionals ?? [];
   const hours = data.hours ?? [];
@@ -193,18 +230,22 @@ export function Availability(props: BlockProps<AvailabilityData, AvailabilityVar
       >
       <div className="flex flex-col gap-4">
         <SectionHeader
-          eyebrow="Agenda"
-          title="Horarios de atendimento"
-          description="Grade semanal por profissional, folgas e slots livres do dia. Tudo em America/Sao_Paulo."
+          eyebrow={t("availability.eyebrow", "Agenda")}
+          title={t("availability.title", "Horarios de atendimento")}
+          description={t(
+            "availability.description",
+            "Grade semanal por profissional, folgas e slots livres do dia. Tudo em America/Sao_Paulo.",
+          )}
           actions={
             <Badge tone="info" icon={<Clock3 size={12} aria-hidden />}>
-              Fuso America/Sao_Paulo
+              {t("availability.timezone", "Fuso America/Sao_Paulo")}
             </Badge>
           }
         />
 
         {variant === "week" ? (
           <WeekGrid
+            L={L}
             professionals={professionals}
             hours={hours}
             onSetHours={setHours}
@@ -213,6 +254,7 @@ export function Availability(props: BlockProps<AvailabilityData, AvailabilityVar
 
         {variant === "list" ? (
           <AvailabilityList
+            L={L}
             professionals={professionals}
             hours={hours}
             blocks={blocks}
@@ -222,6 +264,7 @@ export function Availability(props: BlockProps<AvailabilityData, AvailabilityVar
 
         {variant === "slots" ? (
           <SlotsDay
+            L={L}
             data={data}
             onBlock={blockSlot}
           />
@@ -236,14 +279,17 @@ export function Availability(props: BlockProps<AvailabilityData, AvailabilityVar
 /* ------------------------------------------------------------------ */
 
 function WeekGrid({
+  L,
   professionals,
   hours,
   onSetHours,
 }: {
+  L: BlocosFormat;
   professionals: AvailabilityProfessional[];
   hours: AvailabilityHours[];
   onSetHours: (professionalId: string, weekday: number) => void;
 }) {
+  const { t } = L;
   return (
     <div className="bloco-scroll overflow-x-auto">
       <div
@@ -251,11 +297,11 @@ function WeekGrid({
         style={{ gridTemplateColumns: `180px repeat(7, minmax(0, 1fr))` }}
       >
         <div className="bg-surface/90 px-3 py-2">
-          <span className="bloco-micro">Profissional</span>
+          <span className="bloco-micro">{t("availability.professional", "Profissional")}</span>
         </div>
-        {WEEKDAYS_SHORT.map((label, index) => (
-          <div key={label} className="bg-surface/90 px-3 py-2">
-            <span className="bloco-micro">{label}</span>
+        {WEEKDAYS_SHORT.map((day, index) => (
+          <div key={day.key} className="bg-surface/90 px-3 py-2">
+            <span className="bloco-micro">{weekdayShortLabel(L, index)}</span>
           </div>
         ))}
 
@@ -265,7 +311,7 @@ function WeekGrid({
               <p className="bloco-caption truncate font-medium text-fg">{professional.name}</p>
               <p className="bloco-micro truncate">{professional.specialty}</p>
             </div>
-            {WEEKDAYS.map((_, weekday) => {
+            {WEEKDAYS.map((day, weekday) => {
               const windows = hours.filter(
                 (h) => h.professionalId === professional.id && h.weekday === weekday,
               );
@@ -275,11 +321,14 @@ function WeekGrid({
                     <button
                       type="button"
                       onClick={() => onSetHours(professional.id, weekday)}
-                      aria-label={`Folga de ${professional.name} em ${WEEKDAYS[weekday]}`}
+                      aria-label={t("availability.offAria", "Folga de {name} em {day}", {
+                        name: professional.name,
+                        day: weekdayLabel(L, weekday),
+                      })}
                       className="bloco-micro flex min-h-8 w-full items-center justify-center gap-1 rounded-[var(--r-sm)] border border-dashed border-border py-2 text-fg-faint transition-colors hover:border-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       <CalendarOff size={12} aria-hidden />
-                      Folga
+                      {t("availability.off", "Folga")}
                     </button>
                   ) : (
                     windows.map((window, index) => (
@@ -306,33 +355,36 @@ function WeekGrid({
 /* ------------------------------------------------------------------ */
 
 function AvailabilityList({
+  L,
   professionals,
   hours,
   blocks,
   onUnblock,
 }: {
+  L: BlocosFormat;
   professionals: AvailabilityProfessional[];
   hours: AvailabilityHours[];
   blocks: AvailabilityBlock[];
   onUnblock: (blockId: string) => void;
 }) {
+  const { t } = L;
   const nameOf = (professionalId: string) =>
     professionals.find((p) => p.id === professionalId)?.name ?? professionalId;
 
   const hourColumns: Array<Column<AvailabilityHours>> = [
     {
       key: "professional",
-      header: "Profissional",
+      header: t("availability.professional", "Profissional"),
       render: (row) => <span className="font-medium text-fg">{nameOf(row.professionalId)}</span>,
     },
     {
       key: "weekday",
-      header: "Dia",
-      render: (row) => <span>{WEEKDAYS[row.weekday] ?? "—"}</span>,
+      header: t("availability.col.day", "Dia"),
+      render: (row) => <span>{weekdayLabel(L, row.weekday)}</span>,
     },
     {
       key: "window",
-      header: "Horario",
+      header: t("availability.col.hours", "Horario"),
       render: (row) => (
         <span className="tabular-nums">
           {formatMinutes(row.startMinutes)}–{formatMinutes(row.endMinutes)}
@@ -341,16 +393,20 @@ function AvailabilityList({
     },
     {
       key: "slot",
-      header: "Slot",
+      header: t("availability.col.slot", "Slot"),
       align: "right",
-      render: (row) => <span className="tabular-nums">{row.slotMinutes ?? 30} min</span>,
+      render: (row) => (
+        <span className="tabular-nums">
+          {t("availability.slotMinutes", "{count} min", { count: row.slotMinutes ?? 30 })}
+        </span>
+      ),
     },
   ];
 
   const blockColumns: Array<Column<AvailabilityBlock>> = [
     {
       key: "date",
-      header: "Data",
+      header: t("availability.col.date", "Data"),
       render: (row) => (
         <span className="tabular-nums">
           {row.date.split("-").reverse().join("/")}
@@ -359,12 +415,12 @@ function AvailabilityList({
     },
     {
       key: "professional",
-      header: "Profissional",
+      header: t("availability.professional", "Profissional"),
       render: (row) => <span>{nameOf(row.professionalId)}</span>,
     },
     {
       key: "window",
-      header: "Horario",
+      header: t("availability.col.hours", "Horario"),
       render: (row) => (
         <span className="tabular-nums">
           {formatMinutes(row.startMinutes)}–{formatMinutes(row.endMinutes)}
@@ -373,16 +429,25 @@ function AvailabilityList({
     },
     {
       key: "reason",
-      header: "Motivo",
+      header: t("availability.col.reason", "Motivo"),
       render: (row) => <span>{row.reason}</span>,
     },
     {
       key: "actions",
-      header: "Acoes",
+      header: t("availability.col.actions", "Acoes"),
       align: "right",
       render: (row) => (
         <IconButton
-          label={`Liberar bloqueio de ${row.date.split("-").reverse().join("/")} (${formatMinutes(row.startMinutes)}-${formatMinutes(row.endMinutes)}) de ${nameOf(row.professionalId)}`}
+          label={t(
+            "availability.unblockAria",
+            "Liberar bloqueio de {date} ({start}-{end}) de {name}",
+            {
+              date: row.date.split("-").reverse().join("/"),
+              start: formatMinutes(row.startMinutes),
+              end: formatMinutes(row.endMinutes),
+              name: nameOf(row.professionalId),
+            },
+          )}
           size="icon"
           onClick={() => onUnblock(row.id)}
         >
@@ -396,17 +461,22 @@ function AvailabilityList({
     <div className="grid gap-4 lg:grid-cols-2">
       <Panel tone="outline" padding="none" className="flex flex-col gap-3 p-4">
         <div>
-          <p className="bloco-headline">Horarios de atendimento</p>
-          <p className="bloco-caption text-fg-muted">Grade semanal por profissional.</p>
+          <p className="bloco-headline">{t("availability.title", "Horarios de atendimento")}</p>
+          <p className="bloco-caption text-fg-muted">
+            {t("availability.weeklyHint", "Grade semanal por profissional.")}
+          </p>
         </div>
         <DataTable columns={hourColumns} rows={hours} rowKey={(row) => `${row.professionalId}-${row.weekday}`} />
       </Panel>
 
       <Panel tone="outline" padding="none" className="flex flex-col gap-3 p-4">
         <div>
-          <p className="bloco-headline">Folgas e bloqueios</p>
+          <p className="bloco-headline">{t("availability.blocksTitle", "Folgas e bloqueios")}</p>
           <p className="bloco-caption text-fg-muted">
-            Bloqueio vale mesmo sobre folga: bloqueado nunca vira slot.
+            {t(
+              "availability.blocksHint",
+              "Bloqueio vale mesmo sobre folga: bloqueado nunca vira slot.",
+            )}
           </p>
         </div>
         <DataTable columns={blockColumns} rows={blocks} rowKey={(row) => row.id} />
@@ -420,24 +490,30 @@ function AvailabilityList({
 /* ------------------------------------------------------------------ */
 
 function SlotsDay({
+  L,
   data,
   onBlock,
 }: {
+  L: BlocosFormat;
   data: AvailabilityData;
   onBlock: (professionalId: string, date: string, slot: SlotState) => void;
 }) {
+  const { t } = L;
   const date = data.date ?? "";
   const professionals = data.professionals ?? [];
 
   return (
     <div className="flex flex-col gap-4">
       <p className="bloco-caption text-fg-muted">
-        Slots livres de {date.split("-").reverse().join("/")} — ja descontando atendimento marcado e
-        horario bloqueado.
+        {t(
+          "availability.slotsHint",
+          "Slots livres de {date} — ja descontando atendimento marcado e horario bloqueado.",
+          { date: date.split("-").reverse().join("/") },
+        )}
       </p>
 
       {professionals.map((professional) => {
-        const slots = freeSlots(data, professional.id, date);
+        const slots = freeSlots(L, data, professional.id, date);
         const free = slots.filter((s) => s.free);
         return (
           <Panel key={professional.id} tone="outline" className="flex flex-col gap-3">
@@ -447,13 +523,15 @@ function SlotsDay({
                 <p className="bloco-caption text-fg-muted">{professional.specialty}</p>
               </div>
               <Badge tone={free.length > 0 ? "success" : "warn"}>
-                {free.length} {free.length === 1 ? "slot livre" : "slots livres"}
+                {free.length === 1
+                  ? t("availability.freeSlotOne", "{count} slot livre", { count: free.length })
+                  : t("availability.freeSlots", "{count} slots livres", { count: free.length })}
               </Badge>
             </div>
 
             {slots.length === 0 ? (
               <p className="bloco-caption text-fg-faint">
-                Sem horario de atendimento neste dia (folga).
+                {t("availability.noHours", "Sem horario de atendimento neste dia (folga).")}
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -465,7 +543,7 @@ function SlotsDay({
                       type="button"
                       disabled={!slot.free}
                       onClick={() => onBlock(professional.id, date, slot)}
-                      title={slot.free ? "Bloquear este slot" : slot.reason}
+                      title={slot.free ? t("availability.blockSlot", "Bloquear este slot") : slot.reason}
                       className={
                         "inline-flex items-center gap-1.5 rounded-[var(--r-pill)] border px-3 py-1.5 bloco-label tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
                         (slot.free

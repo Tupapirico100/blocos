@@ -10,10 +10,11 @@ import {
   SectionHeader,
   Switch,
   Textarea,
+  useBlocosLocale,
+  type BlocosFormat,
 } from "@blocos/ui";
 import { Bot, CircleAlert, CircleCheckBig, Clock, Send, ShieldCheck, Terminal, WandSparkles } from "lucide-react";
 import { BlockFrame, requiresOf, rolesOf, type BlockProps } from "../shared/index.js";
-import { formatOpsDateTime } from "./format.js";
 import { agentConsoleRecipe } from "./agent-console.recipe.js";
 
 /* ------------------------------------------------------------------ */
@@ -78,7 +79,15 @@ const statusTone: Record<AgentConsoleData["agent"]["status"], "success" | "neutr
   erro: "danger",
 };
 
-const roleLabel: Record<AgentMessage["role"], string> = {
+/** Rotulo do status no cabecalho (badge). Padrao em pt-BR. */
+const STATUS_LABEL: Record<AgentConsoleData["agent"]["status"], string> = {
+  ativo: "Ativo",
+  pausado: "Pausado",
+  erro: "Com erro",
+};
+
+/** Quem falou: paciente, agente ou sistema. Padrao em pt-BR. */
+const ROLE_LABEL: Record<AgentMessage["role"], string> = {
   paciente: "Paciente",
   agente: "Agente",
   sistema: "Sistema",
@@ -90,12 +99,20 @@ const logTone: Record<AgentLogEntry["level"], "info" | "warn" | "danger"> = {
   error: "danger",
 };
 
+const statusLabel = (L: BlocosFormat, status: AgentConsoleData["agent"]["status"]): string =>
+  L.t(`agent.status.${status}`, STATUS_LABEL[status]);
+
+const roleLabel = (L: BlocosFormat, role: AgentMessage["role"]): string => L.t(`agent.role.${role}`, ROLE_LABEL[role]);
+
 /* ------------------------------------------------------------------ */
 /* Bloco                                                               */
 /* ------------------------------------------------------------------ */
 
 export function AgentConsole(props: BlockProps<AgentConsoleData, AgentConsoleVariant>) {
   const { data, onAction, variant = "chat", state = "success", connectors = [], onRequestConnector, className } = props;
+
+  const L = useBlocosLocale();
+  const { t } = L;
 
   const { agent, messages, logs } = data;
   const [draft, setDraft] = React.useState("");
@@ -122,18 +139,21 @@ export function AgentConsole(props: BlockProps<AgentConsoleData, AgentConsoleVar
       >
       <div className="flex flex-col gap-4">
         <SectionHeader
-          eyebrow="Operacao"
-          title="Console do agente"
-          description="O agente atende quem esta na lista de permitidos, dentro da janela de 24h, usando apenas as quatro ferramentas autorizadas."
+          eyebrow={t("agent.eyebrow", "Operacao")}
+          title={t("agent.title", "Console do agente")}
+          description={t(
+            "agent.description",
+            "O agente atende quem esta na lista de permitidos, dentro da janela de 24h, usando apenas as quatro ferramentas autorizadas.",
+          )}
           actions={
             <div className="flex items-center gap-2">
               <Badge tone={statusTone[agent.status]} icon={agent.status === "ativo" ? <CircleCheckBig className="h-3 w-3" aria-hidden /> : <Clock className="h-3 w-3" aria-hidden />}>
-                {agent.status === "ativo" ? "Ativo" : agent.status === "pausado" ? "Pausado" : "Com erro"}
+                {statusLabel(L, agent.status)}
               </Badge>
               <Switch
                 checked={agent.enabled}
                 onCheckedChange={toggleAgent}
-                label={agent.enabled ? "Agente ligado" : "Agente desligado"}
+                label={agent.enabled ? t("agent.switch.on", "Agente ligado") : t("agent.switch.off", "Agente desligado")}
               />
             </div>
           }
@@ -146,75 +166,90 @@ export function AgentConsole(props: BlockProps<AgentConsoleData, AgentConsoleVar
                 {messages.length === 0 ? (
                   <EmptyState
                     icon={<Bot className="h-5 w-5" aria-hidden />}
-                    title="Conversa vazia"
-                    description="As mensagens trocadas com o agente aparecem aqui."
+                    title={t("agent.emptyChatTitle", "Conversa vazia")}
+                    description={t("agent.emptyChatDescription", "As mensagens trocadas com o agente aparecem aqui.")}
                   />
                 ) : (
                   messages.map((message) => (
-                    <MessageBubble key={message.id} message={message} />
+                    <MessageBubble key={message.id} message={message} L={L} />
                   ))
                 )}
               </div>
 
               <div className="flex flex-col gap-2 border-t border-border pt-3">
-                <Field label="Mensagem para o agente" htmlFor="agent-console-input">
+                <Field label={t("agent.inputLabel", "Mensagem para o agente")} htmlFor="agent-console-input">
                   <Textarea
                     id="agent-console-input"
-                    aria-label="Mensagem para o agente"
+                    aria-label={t("agent.inputLabel", "Mensagem para o agente")}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Teste o comportamento do agente..."
+                    placeholder={t("agent.inputPlaceholder", "Teste o comportamento do agente...")}
                   />
                 </Field>
                 <div className="flex justify-end">
                   <Button icon={<Send className="h-4 w-4" aria-hidden />} onClick={send} disabled={draft.trim().length === 0}>
-                    Enviar
+                    {t("agent.send", "Enviar")}
                   </Button>
                 </div>
               </div>
             </Panel>
 
             <div className="flex flex-col gap-3">
-              <ToolAllowlist tools={agent.tools} />
-              <PromptPanel prompt={agent.prompt} promptVersion={agent.promptVersion} model={agent.model} lastRunAt={agent.lastRunAt} />
+              <ToolAllowlist tools={agent.tools} L={L} />
+              <PromptPanel prompt={agent.prompt} promptVersion={agent.promptVersion} model={agent.model} lastRunAt={agent.lastRunAt} L={L} />
             </div>
           </div>
         ) : variant === "cards" ? (
           <div className="grid gap-3 lg:grid-cols-2">
             <Panel tone="glass" padding="md" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="bloco-title3">Capacidades</p>
-                <Badge tone="outline">{agent.tools.filter((t) => t.allowed).length} de {agent.tools.length} liberadas</Badge>
+                <p className="bloco-title3">{t("agent.cards.capabilities", "Capacidades")}</p>
+                <Badge tone="outline">
+                  {t("agent.cards.capabilitiesCount", "{allowed} de {total} liberadas", {
+                    allowed: agent.tools.filter((tool) => tool.allowed).length,
+                    total: agent.tools.length,
+                  })}
+                </Badge>
               </div>
               <p className="bloco-callout text-fg-secondary">
-                Allowlist fixa. O agente nunca inventa ferramenta nova: o que nao esta aqui, ele nao faz.
+                {t(
+                  "agent.cards.allowlistNote",
+                  "Allowlist fixa. O agente nunca inventa ferramenta nova: o que nao esta aqui, ele nao faz.",
+                )}
               </p>
-              <ToolAllowlist tools={agent.tools} />
+              <ToolAllowlist tools={agent.tools} L={L} />
             </Panel>
 
             <div className="flex flex-col gap-3">
               <Panel tone="glass" padding="md" className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="bloco-title3">Controle do dono</p>
-                  <Badge tone={agent.enabled ? "success" : "neutral"}>{agent.enabled ? "Ligado" : "Desligado"}</Badge>
+                  <p className="bloco-title3">{t("agent.cards.ownerControl", "Controle do dono")}</p>
+                  <Badge tone={agent.enabled ? "success" : "neutral"}>
+                    {agent.enabled ? t("agent.cards.ownerOn", "Ligado") : t("agent.cards.ownerOff", "Desligado")}
+                  </Badge>
                 </div>
                 <p className="bloco-callout text-fg-secondary">
-                  O agente comeca desligado. Quem liga e desliga e o dono da plataforma — o dono do consultorio ve o
-                  estado, mas nao mexe.
+                  {t(
+                    "agent.cards.ownerNote",
+                    "O agente comeca desligado. Quem liga e desliga e o dono da plataforma — o dono do consultorio ve o estado, mas nao mexe.",
+                  )}
                 </p>
                 <Switch
                   checked={agent.enabled}
                   onCheckedChange={toggleAgent}
-                  label={agent.enabled ? "Agente ativo" : "Agente inativo"}
-                  description="Desligar mantem o prompt e o historico; o agente para de responder."
+                  label={agent.enabled ? t("agent.cards.switchOn", "Agente ativo") : t("agent.cards.switchOff", "Agente inativo")}
+                  description={t(
+                    "agent.cards.switchHint",
+                    "Desligar mantem o prompt e o historico; o agente para de responder.",
+                  )}
                 />
                 <KeyValue
                   columns={2}
                   items={[
-                    { label: "Modelo", value: agent.model },
-                    { label: "Prompt", value: `v${agent.promptVersion}` },
-                    { label: "Ultima execucao", value: formatOpsDateTime(agent.lastRunAt) },
-                    { label: "Status", value: agent.status },
+                    { label: t("agent.kv.model", "Modelo"), value: agent.model },
+                    { label: t("agent.kv.prompt", "Prompt"), value: t("agent.prompt.version", "v{version}", { version: agent.promptVersion }) },
+                    { label: t("agent.kv.lastRun", "Ultima execucao"), value: L.dateTime(agent.lastRunAt) },
+                    { label: t("agent.kv.status", "Status"), value: t(`agent.statusCode.${agent.status}`, agent.status) },
                   ]}
                 />
               </Panel>
@@ -226,6 +261,7 @@ export function AgentConsole(props: BlockProps<AgentConsoleData, AgentConsoleVar
                 lastRunAt={agent.lastRunAt}
                 editable
                 onSave={(prompt) => onAction?.("agent.prompt.update", { prompt })}
+                L={L}
               />
             </div>
           </div>
@@ -235,16 +271,16 @@ export function AgentConsole(props: BlockProps<AgentConsoleData, AgentConsoleVar
               {logs.length === 0 ? (
                 <EmptyState
                   icon={<Terminal className="h-5 w-5" aria-hidden />}
-                  title="Nenhum registro"
-                  description="As execucoes do agente ficam registradas aqui."
+                  title={t("agent.emptyLogsTitle", "Nenhum registro")}
+                  description={t("agent.emptyLogsDescription", "As execucoes do agente ficam registradas aqui.")}
                 />
               ) : (
                 <ul className="flex flex-col divide-y divide-border">
                   {logs.map((entry) => (
                     <li key={entry.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                      <Badge tone={logTone[entry.level]}>{entry.level}</Badge>
+                      <Badge tone={logTone[entry.level]}>{t(`agent.logLevel.${entry.level}`, entry.level)}</Badge>
                       <span className="bloco-callout min-w-0 flex-1 break-words text-fg-secondary">{entry.message}</span>
-                      <span className="bloco-caption">{formatOpsDateTime(entry.createdAt)}</span>
+                      <span className="bloco-caption">{L.dateTime(entry.createdAt)}</span>
                     </li>
                   ))}
                 </ul>
@@ -252,15 +288,17 @@ export function AgentConsole(props: BlockProps<AgentConsoleData, AgentConsoleVar
             </Panel>
 
             <div className="grid gap-3 lg:grid-cols-2">
-              <ToolAllowlist tools={agent.tools} />
-              <PromptPanel prompt={agent.prompt} promptVersion={agent.promptVersion} model={agent.model} lastRunAt={agent.lastRunAt} />
+              <ToolAllowlist tools={agent.tools} L={L} />
+              <PromptPanel prompt={agent.prompt} promptVersion={agent.promptVersion} model={agent.model} lastRunAt={agent.lastRunAt} L={L} />
             </div>
           </div>
         )}
 
-        <Callout tone="info" icon={<ShieldCheck className="h-4 w-4" aria-hidden />} title="Regras que o agente respeita">
-          Regra 11: so responde a quem esta na lista de permitidos. Janela de 24h: fora dela, so template aprovado. E
-          nunca registra dado de saude — apenas agendamento, atendimento e lead.
+        <Callout tone="info" icon={<ShieldCheck className="h-4 w-4" aria-hidden />} title={t("agent.rulesTitle", "Regras que o agente respeita")}>
+          {t(
+            "agent.rulesBody",
+            "Regra 11: so responde a quem esta na lista de permitidos. Janela de 24h: fora dela, so template aprovado. E nunca registra dado de saude — apenas agendamento, atendimento e lead.",
+          )}
         </Callout>
       </div>
     </BlockFrame>
@@ -271,7 +309,7 @@ export function AgentConsole(props: BlockProps<AgentConsoleData, AgentConsoleVar
 /* Pecas                                                               */
 /* ------------------------------------------------------------------ */
 
-function MessageBubble({ message }: { message: AgentMessage }) {
+function MessageBubble({ message, L }: { message: AgentMessage; L: BlocosFormat }) {
   const isAgent = message.role === "agente";
   const isSystem = message.role === "sistema";
 
@@ -286,21 +324,22 @@ function MessageBubble({ message }: { message: AgentMessage }) {
               }`
         }
       >
-        <span className="bloco-micro mr-2">{roleLabel[message.role]}</span>
+        <span className="bloco-micro mr-2">{roleLabel(L, message.role)}</span>
         <span className="bloco-body">{message.text}</span>
-        <span className="bloco-caption mt-1 block">{formatOpsDateTime(message.createdAt)}</span>
+        <span className="bloco-caption mt-1 block">{L.dateTime(message.createdAt)}</span>
       </div>
     </div>
   );
 }
 
-function ToolAllowlist({ tools }: { tools: AgentTool[] }) {
+function ToolAllowlist({ tools, L }: { tools: AgentTool[]; L: BlocosFormat }) {
+  const { t } = L;
   return (
     <Panel tone="glass" padding="md" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="bloco-title3">Ferramentas permitidas</p>
+        <p className="bloco-title3">{t("agent.tools.title", "Ferramentas permitidas")}</p>
         <Badge tone="outline" icon={<WandSparkles className="h-3 w-3" aria-hidden />}>
-          allowlist
+          {t("agent.tools.badge", "allowlist")}
         </Badge>
       </div>
       <ul className="flex flex-col gap-2">
@@ -335,6 +374,7 @@ function PromptPanel({
   lastRunAt,
   editable = false,
   onSave,
+  L,
 }: {
   prompt: string;
   promptVersion: number;
@@ -342,21 +382,27 @@ function PromptPanel({
   lastRunAt?: string;
   editable?: boolean;
   onSave?: (prompt: string) => void;
+  L: BlocosFormat;
 }) {
+  const { t } = L;
   const [value, setValue] = React.useState(prompt);
 
   return (
     <Panel tone="glass" padding="md" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="bloco-title3">Prompt do agente</p>
-        <Badge tone="outline">v{promptVersion}</Badge>
+        <p className="bloco-title3">{t("agent.prompt.title", "Prompt do agente")}</p>
+        <Badge tone="outline">{t("agent.prompt.version", "v{version}", { version: promptVersion })}</Badge>
       </div>
 
       {editable ? (
-        <Field label="Instrucao do agente" htmlFor="agent-console-prompt" hint="Somente o dono da plataforma altera o prompt.">
+        <Field
+          label={t("agent.prompt.instructionLabel", "Instrucao do agente")}
+          htmlFor="agent-console-prompt"
+          hint={t("agent.prompt.instructionHint", "Somente o dono da plataforma altera o prompt.")}
+        >
           <Textarea
             id="agent-console-prompt"
-            aria-label="Prompt do agente"
+            aria-label={t("agent.prompt.aria", "Prompt do agente")}
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
@@ -370,15 +416,15 @@ function PromptPanel({
       <KeyValue
         columns={2}
         items={[
-          { label: "Modelo", value: model },
-          { label: "Ultima execucao", value: formatOpsDateTime(lastRunAt) },
+          { label: t("agent.kv.model", "Modelo"), value: model },
+          { label: t("agent.kv.lastRun", "Ultima execucao"), value: L.dateTime(lastRunAt) },
         ]}
       />
 
       {editable ? (
         <div className="flex justify-end">
           <Button onClick={() => onSave?.(value)} disabled={value === prompt}>
-            Salvar prompt
+            {t("agent.prompt.save", "Salvar prompt")}
           </Button>
         </div>
       ) : null}

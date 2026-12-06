@@ -9,9 +9,10 @@ import {
   Panel,
   SectionHeader,
   Select,
+  useBlocosLocale,
   type BadgeTone,
+  type BlocosFormat,
 } from "@blocos/ui";
-import { formatBRL } from "@blocos/core";
 import { Download, Printer, RotateCcw, ShieldCheck } from "lucide-react";
 import { BlockFrame, requiresOf, rolesOf, type BlockProps } from "../shared/index.js";
 import { paymentsCheckoutRecipe } from "./payments-checkout.recipe.js";
@@ -82,14 +83,9 @@ const STATUS_TONE: Record<PaymentStatus, BadgeTone> = {
   estornado: "danger",
 };
 
-function formatDateTime(iso?: string): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-    timeZone: "America/Sao_Paulo",
-  }).format(date);
+/** Rotulo do estado do pagamento, traduzido. */
+function statusLabel(L: BlocosFormat, status: PaymentStatus): string {
+  return L.t(`payments.status.${status}`, STATUS_LABEL[status]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -106,6 +102,8 @@ export function PaymentsCheckout(props: BlockProps<PaymentsCheckoutData, Payment
     onRequestConnector,
     className,
   } = props;
+  const L = useBlocosLocale();
+  const { t } = L;
 
   const methods = data.methods ?? [];
   const packages = data.packages ?? [];
@@ -161,6 +159,7 @@ export function PaymentsCheckout(props: BlockProps<PaymentsCheckoutData, Payment
 
   const form = (
     <PaymentForm
+      L={L}
       packages={packages}
       methods={methods}
       packageId={packageId}
@@ -176,6 +175,7 @@ export function PaymentsCheckout(props: BlockProps<PaymentsCheckoutData, Payment
 
   const receipt = data.payment ? (
     <PaymentReceipt
+      L={L}
       payment={data.payment}
       onRefund={() => requestRefund(data.payment!)}
       onPrint={() => onAction?.("payment.receipt", { id: data.payment!.id, format: "print" })}
@@ -183,9 +183,12 @@ export function PaymentsCheckout(props: BlockProps<PaymentsCheckoutData, Payment
     />
   ) : (
     <Panel tone="outline" className="flex flex-col items-center gap-2 text-center">
-      <p className="bloco-headline">Sem recibo para exibir</p>
+      <p className="bloco-headline">{t("payments.receiptEmptyTitle", "Sem recibo para exibir")}</p>
       <p className="bloco-caption text-fg-muted">
-        Registre um pagamento para gerar o recibo do paciente.
+        {t(
+          "payments.receiptEmptyDescription",
+          "Registre um pagamento para gerar o recibo do paciente.",
+        )}
       </p>
     </Panel>
   );
@@ -201,9 +204,12 @@ export function PaymentsCheckout(props: BlockProps<PaymentsCheckoutData, Payment
       >
       <div className="flex flex-col gap-4">
         <SectionHeader
-          eyebrow="Financeiro"
-          title="Pagamento e recibo"
-          description="Valores em centavos exibidos em BRL. O estorno devolve o lead ao funil."
+          eyebrow={t("payments.eyebrow", "Financeiro")}
+          title={t("payments.title", "Pagamento e recibo")}
+          description={t(
+            "payments.description",
+            "Valores em centavos exibidos em BRL. O estorno devolve o lead ao funil.",
+          )}
         />
 
         {variant === "form" ? form : null}
@@ -223,18 +229,26 @@ export function PaymentsCheckout(props: BlockProps<PaymentsCheckoutData, Payment
         }}
         title={
           pagamentoEmConfirmacao
-            ? `Estornar o pagamento de ${pagamentoEmConfirmacao.patientName}`
-            : "Estornar pagamento"
+            ? t("payments.refundTitle", "Estornar o pagamento de {name}", {
+                name: pagamentoEmConfirmacao.patientName,
+              })
+            : t("payments.refundGenericTitle", "Estornar pagamento")
         }
         description={
           pagamentoEmConfirmacao
-            ? `O valor de ${formatBRL(pagamentoEmConfirmacao.amountCents)} volta ao paciente e o lead retorna para a etapa new do funil. A operacao fica registrada e o paciente precisa ser notificado. Para reverter, registre um novo pagamento.`
-            : "Esta acao nao pode ser desfeita pela interface."
+            ? t(
+                "payments.refundDescription",
+                "O valor de {amount} volta ao paciente e o lead retorna para a etapa new do funil. A operacao fica registrada e o paciente precisa ser notificado. Para reverter, registre um novo pagamento.",
+                { amount: L.money(pagamentoEmConfirmacao.amountCents) },
+              )
+            : t("payments.refundGenericDescription", "Esta acao nao pode ser desfeita pela interface.")
         }
         confirmLabel={
           pagamentoEmConfirmacao
-            ? `Estornar ${formatBRL(pagamentoEmConfirmacao.amountCents)}`
-            : "Estornar"
+            ? t("payments.refundConfirm", "Estornar {amount}", {
+                amount: L.money(pagamentoEmConfirmacao.amountCents),
+              })
+            : t("payments.refund", "Estornar")
         }
         onConfirm={() => {
           if (!confirmando) return;
@@ -250,6 +264,7 @@ export function PaymentsCheckout(props: BlockProps<PaymentsCheckoutData, Payment
 /* ------------------------------------------------------------------ */
 
 function PaymentForm({
+  L,
   packages,
   methods,
   packageId,
@@ -261,6 +276,7 @@ function PaymentForm({
   onPatientChange,
   onSubmit,
 }: {
+  L: BlocosFormat;
   packages: PaymentPackageOption[];
   methods: PaymentMethodOption[];
   packageId: string;
@@ -272,37 +288,46 @@ function PaymentForm({
   onPatientChange: (value: string) => void;
   onSubmit: () => void;
 }) {
+  const { t, money } = L;
   return (
     <Panel tone="glass" className="flex flex-col gap-4">
-      <p className="bloco-headline">Registrar pagamento</p>
+      <p className="bloco-headline">{t("payments.register", "Registrar pagamento")}</p>
 
-      <Field label="Paciente" htmlFor="payment-patient">
+      <Field label={t("payments.patient", "Paciente")} htmlFor="payment-patient">
         <Input
           id="payment-patient"
           value={patientName}
-          placeholder="Nome do paciente"
+          placeholder={t("payments.patientPlaceholder", "Nome do paciente")}
           onChange={(e) => onPatientChange(e.target.value)}
         />
       </Field>
 
-      <Field label="Pacote" htmlFor="payment-package">
+      <Field label={t("payments.package", "Pacote")} htmlFor="payment-package">
         <Select
           id="payment-package"
           value={packageId}
           onChange={(e) => onPackageChange(e.target.value)}
         >
-          {packages.length === 0 ? <option value="">Nenhum pacote cadastrado</option> : null}
+          {packages.length === 0 ? (
+            <option value="">{t("payments.noPackage", "Nenhum pacote cadastrado")}</option>
+          ) : null}
           {packages.map((pkg) => (
             <option key={pkg.id} value={pkg.id}>
-              {pkg.name} — {formatBRL(pkg.priceCents)} ({pkg.sessions} sessoes)
+              {t("payments.packageOption", "{name} — {price} ({sessions} sessoes)", {
+                name: pkg.name,
+                price: money(pkg.priceCents),
+                sessions: pkg.sessions,
+              })}
             </option>
           ))}
         </Select>
       </Field>
 
-      <Field label="Forma de pagamento" htmlFor="payment-method">
+      <Field label={t("payments.method", "Forma de pagamento")} htmlFor="payment-method">
         <Select id="payment-method" value={methodId} onChange={(e) => onMethodChange(e.target.value)}>
-          {methods.length === 0 ? <option value="">Nenhuma forma disponivel</option> : null}
+          {methods.length === 0 ? (
+            <option value="">{t("payments.noMethod", "Nenhuma forma disponivel")}</option>
+          ) : null}
           {methods.map((method) => (
             <option key={method.id} value={method.id}>
               {method.label}
@@ -313,16 +338,19 @@ function PaymentForm({
 
       <div className="flex items-end justify-between gap-3 rounded-[var(--r-md)] border border-border bg-surface-strong/50 p-4">
         <div>
-          <p className="bloco-micro">Valor</p>
-          <p className="bloco-title2 tabular-nums">{formatBRL(amountCents)}</p>
+          <p className="bloco-micro">{t("payments.amount", "Valor")}</p>
+          <p className="bloco-title2 tabular-nums">{money(amountCents)}</p>
         </div>
         <Button onClick={onSubmit} disabled={!packageId || !methodId}>
-          Registrar pagamento
+          {t("payments.register", "Registrar pagamento")}
         </Button>
       </div>
 
       <p className="bloco-micro">
-        Valor calculado em centavos (inteiro) e formatado em BRL apenas na exibicao.
+        {t(
+          "payments.centsHint",
+          "Valor calculado em centavos (inteiro) e formatado em BRL apenas na exibicao.",
+        )}
       </p>
     </Panel>
   );
@@ -333,44 +361,49 @@ function PaymentForm({
 /* ------------------------------------------------------------------ */
 
 function PaymentReceipt({
+  L,
   payment,
   onRefund,
   onPrint,
   onDownload,
 }: {
+  L: BlocosFormat;
   payment: PaymentRecord;
   onRefund: () => void;
   onPrint: () => void;
   onDownload: () => void;
 }) {
+  const { t, money } = L;
   return (
     <Panel tone="glass" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="bloco-title3">Recibo {payment.receiptNumber}</p>
+          <p className="bloco-title3">
+            {t("payments.receiptTitle", "Recibo {number}", { number: payment.receiptNumber })}
+          </p>
           <p className="bloco-caption text-fg-muted">
             {payment.patientName} · {payment.packageName}
           </p>
         </div>
-        <Badge tone={STATUS_TONE[payment.status]}>{STATUS_LABEL[payment.status]}</Badge>
+        <Badge tone={STATUS_TONE[payment.status]}>{statusLabel(L, payment.status)}</Badge>
       </div>
 
       <dl className="grid gap-3 sm:grid-cols-2">
         <div>
-          <dt className="bloco-micro">Valor</dt>
-          <dd className="bloco-title3 tabular-nums">{formatBRL(payment.amountCents)}</dd>
+          <dt className="bloco-micro">{t("payments.amount", "Valor")}</dt>
+          <dd className="bloco-title3 tabular-nums">{money(payment.amountCents)}</dd>
         </div>
         <div>
-          <dt className="bloco-micro">Forma de pagamento</dt>
+          <dt className="bloco-micro">{t("payments.method", "Forma de pagamento")}</dt>
           <dd className="bloco-body text-fg">{payment.methodLabel}</dd>
         </div>
         <div>
-          <dt className="bloco-micro">Pago em</dt>
-          <dd className="bloco-body text-fg">{formatDateTime(payment.paidAt)}</dd>
+          <dt className="bloco-micro">{t("payments.paidAt", "Pago em")}</dt>
+          <dd className="bloco-body text-fg">{L.dateTime(payment.paidAt)}</dd>
         </div>
         <div>
-          <dt className="bloco-micro">Estornado em</dt>
-          <dd className="bloco-body text-fg">{formatDateTime(payment.refundedAt)}</dd>
+          <dt className="bloco-micro">{t("payments.refundedAt", "Estornado em")}</dt>
+          <dd className="bloco-body text-fg">{L.dateTime(payment.refundedAt)}</dd>
         </div>
       </dl>
 
@@ -381,7 +414,7 @@ function PaymentReceipt({
           icon={<Printer size={14} aria-hidden />}
           onClick={onPrint}
         >
-          Imprimir
+          {t("payments.print", "Imprimir")}
         </Button>
         <Button
           size="sm"
@@ -389,11 +422,11 @@ function PaymentReceipt({
           icon={<Download size={14} aria-hidden />}
           onClick={onDownload}
         >
-          Baixar recibo
+          {t("payments.download", "Baixar recibo")}
         </Button>
         {payment.status === "pago" ? (
           <Button size="sm" variant="danger" icon={<RotateCcw size={14} aria-hidden />} onClick={onRefund}>
-            Estornar
+            {t("payments.refund", "Estornar")}
           </Button>
         ) : null}
       </div>
@@ -401,11 +434,10 @@ function PaymentReceipt({
       {payment.status === "pago" ? (
         <Callout
           tone="warn"
-          title="Estorno devolve o lead"
+          title={t("payments.refundWarningTitle", "Estorno devolve o lead")}
           icon={<ShieldCheck size={16} aria-hidden />}
         >
-          Ao estornar, o valor volta e o lead retorna para a etapa <strong>new</strong> do funil. A
-          operacao e registrada e o paciente precisa ser notificado.
+          {t("payments.refundWarningBodyBefore", "Ao estornar, o valor volta e o lead retorna para a etapa")} <strong>{t("payments.stageNew", "new")}</strong> {t("payments.refundWarningBodyAfter", "do funil. A operacao e registrada e o paciente precisa ser notificado.")}
         </Callout>
       ) : null}
     </Panel>

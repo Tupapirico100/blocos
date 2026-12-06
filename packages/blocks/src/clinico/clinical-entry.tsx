@@ -9,10 +9,22 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { localToUtc, utcToLocal } from "@blocos/core";
-import { Badge, Button, Field, Input, Panel, Segmented, Select, Skeleton, Textarea } from "@blocos/ui";
-import { BlockFrame, requiresOf, rolesOf } from "../shared/index.js";
+import {
+  Badge,
+  Button,
+  Field,
+  Input,
+  Panel,
+  Segmented,
+  Select,
+  Skeleton,
+  Textarea,
+  useBlocosLocale,
+} from "@blocos/ui";
+import type { BlocosFormat } from "@blocos/ui";
+import { BlockFrame } from "../shared/index.js";
 import type { BlockProps } from "../shared/index.js";
-import { TZ, formatDateTime } from "./format.js";
+import { TZ } from "./format.js";
 import { clinicalEntryRecipe } from "./clinical-entry.recipe.js";
 
 /* ------------------------------------------------------------------ */
@@ -41,10 +53,15 @@ export interface ClinicalEntryData {
   lastMeasures?: ClinicalEntryMeasures;
 }
 
-const KIND_META: Record<ClinicalEntryKind, { label: string; hint: string }> = {
-  consulta: { label: "Consulta", hint: "Anamnese, evolucao e orientacoes" },
-  medida: { label: "Medida", hint: "Peso, gordura corporal e cintura" },
-};
+const kindLabel = (L: BlocosFormat, kind: ClinicalEntryKind): string =>
+  kind === "consulta"
+    ? L.t("clinical.kindConsultation", "Consulta")
+    : L.t("clinical.kindMeasure", "Medida");
+
+const kindHint = (L: BlocosFormat, kind: ClinicalEntryKind): string =>
+  kind === "consulta"
+    ? L.t("clinical.kindConsultationHint", "Anamnese, evolucao e orientacoes")
+    : L.t("clinical.kindMeasureHint", "Peso, gordura corporal e cintura");
 
 /* ------------------------------------------------------------------ */
 /* Bloco                                                                */
@@ -54,6 +71,8 @@ export function ClinicalEntry(
   props: BlockProps<ClinicalEntryData, "form" | "wizard" | "inline">,
 ) {
   const { data, onAction, variant = "form", state = "success", className, connectors, onRequestConnector } = props;
+  const L = useBlocosLocale();
+  const { t } = L;
 
   const [kind, setKind] = React.useState<ClinicalEntryKind>(data.kind);
   const [professional, setProfessional] = React.useState(data.defaultProfessional ?? data.professionals?.[0] ?? "");
@@ -106,6 +125,7 @@ export function ClinicalEntry(
         patientName={data.patient.name}
         consent={data.treatmentConsent ?? null}
         className={className}
+        L={L}
       />
     );
   }
@@ -123,9 +143,9 @@ export function ClinicalEntry(
       }
       empty={
         <div className="rounded-[var(--r-lg)] border border-dashed border-border p-6 text-center">
-          <p className="bloco-headline">Nada para registrar</p>
+          <p className="bloco-headline">{t("clinical.emptyTitle", "Nada para registrar")}</p>
           <p className="bloco-callout mt-1 text-fg-muted">
-            O registro de consulta ou medida aparece aqui durante o atendimento.
+            {t("clinical.emptyBody", "O registro de consulta ou medida aparece aqui durante o atendimento.")}
           </p>
         </div>
       }
@@ -143,17 +163,21 @@ export function ClinicalEntry(
                 <Stethoscope size={18} aria-hidden />
               </span>
               <div className="min-w-0">
-                <h2 className="bloco-title3 truncate">Novo registro para {data.patient.name}</h2>
+                <h2 className="bloco-title3 truncate">
+                  {t("clinical.newEntry", "Novo registro para {name}", { name: data.patient.name })}
+                </h2>
                 <p className="bloco-caption text-fg-muted">
-                  {KIND_META[kind].hint}
+                  {kindHint(L, kind)}
                   {data.treatmentConsent
-                    ? ` · consentimento ${data.treatmentConsent.textVersion}`
+                    ? ` · ${t("clinical.consentVersion", "consentimento {version}", {
+                        version: data.treatmentConsent.textVersion,
+                      })}`
                     : ""}
                 </p>
               </div>
             </div>
             <Badge tone="success" icon={<ShieldCheck size={11} aria-hidden />}>
-              Consentimento vigente
+              {t("clinical.consentActive", "Consentimento vigente")}
             </Badge>
           </div>
         </Panel>
@@ -176,6 +200,7 @@ export function ClinicalEntry(
             waist={waist}
             setWaist={setWaist}
             onSubmit={submit}
+            L={L}
           />
         ) : variant === "inline" ? (
           <EntryInline
@@ -183,6 +208,7 @@ export function ClinicalEntry(
             summary={summary}
             setSummary={setSummary}
             onSubmit={submit}
+            L={L}
           />
         ) : (
           <EntryForm
@@ -202,6 +228,7 @@ export function ClinicalEntry(
             waist={waist}
             setWaist={setWaist}
             onSubmit={submit}
+            L={L}
           />
         )}
       </div>
@@ -217,11 +244,14 @@ function ConsentGate({
   patientName,
   consent,
   className,
+  L,
 }: {
   patientName: string;
   consent: { grantedAt: string; textVersion: string } | null;
   className?: string;
+  L: BlocosFormat;
 }) {
+  const { t } = L;
   return (
     <div
       role="alert"
@@ -232,18 +262,23 @@ function ConsentGate({
           <CircleAlert size={18} aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="bloco-headline text-warn">Gravacao bloqueada</p>
+          <p className="bloco-headline text-warn">{t("clinical.gateTitle", "Gravacao bloqueada")}</p>
           <p className="bloco-body mt-1 text-fg-secondary">
-            Gravacao bloqueada: sem consentimento de tratamento.
+            {t("clinical.gateBody", "Gravacao bloqueada: sem consentimento de tratamento.")}
           </p>
           <p className="bloco-caption mt-2 text-fg-muted">
-            O prontuario de {patientName} so aceita gravar consultas e medidas com consentimento de
-            tratamento vigente (art. 11). Registre o consentimento com o texto vigente do consultorio
-            para liberar o atendimento.
+            {t(
+              "clinical.gateHint",
+              "O prontuario de {name} so aceita gravar consultas e medidas com consentimento de tratamento vigente (art. 11). Registre o consentimento com o texto vigente do consultorio para liberar o atendimento.",
+              { name: patientName },
+            )}
           </p>
           {consent ? (
             <p className="bloco-caption mt-2 text-fg-muted">
-              Ultimo consentimento registrado: {consent.textVersion} em {formatDateTime(consent.grantedAt)}.
+              {t("clinical.lastConsent", "Ultimo consentimento registrado: {version} em {date}.", {
+                version: consent.textVersion,
+                date: L.dateTime(consent.grantedAt),
+              })}
             </p>
           ) : null}
         </div>
@@ -273,21 +308,25 @@ interface EntryFieldsProps {
   waist: string;
   setWaist: (value: string) => void;
   onSubmit: () => void;
+  /** Idioma, moeda, fuso e textos em vigor. */
+  L: BlocosFormat;
 }
 
 function EntryForm(props: EntryFieldsProps) {
+  const { L } = props;
+  const { t } = L;
   return (
     <Panel tone="solid" padding="md" className="flex flex-col gap-4">
-      <KindPicker kind={props.kind} setKind={props.setKind} />
+      <KindPicker kind={props.kind} setKind={props.setKind} L={L} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Profissional" required htmlFor="clinical-entry-professional">
+        <Field label={t("clinical.professional", "Profissional")} required htmlFor="clinical-entry-professional">
           <Select
             id="clinical-entry-professional"
             value={props.professional}
             onChange={(event) => props.setProfessional(event.target.value)}
           >
             {props.professionals.length === 0 ? (
-              <option value="">Selecione</option>
+              <option value="">{t("clinical.select", "Selecione")}</option>
             ) : (
               props.professionals.map((name) => (
                 <option key={name} value={name}>
@@ -297,7 +336,7 @@ function EntryForm(props: EntryFieldsProps) {
             )}
           </Select>
         </Field>
-        <Field label="Data e hora" required htmlFor="clinical-entry-at">
+        <Field label={t("clinical.dateTime", "Data e hora")} required htmlFor="clinical-entry-at">
           <Input
             id="clinical-entry-at"
             type="datetime-local"
@@ -308,15 +347,18 @@ function EntryForm(props: EntryFieldsProps) {
       </div>
 
       <Field
-        label="Resumo do atendimento"
-        hint="Fica no prontuario do paciente. Dado de saude: nao vai para log nem URL."
+        label={t("clinical.summary", "Resumo do atendimento")}
+        hint={t(
+          "clinical.summaryHint",
+          "Fica no prontuario do paciente. Dado de saude: nao vai para log nem URL.",
+        )}
         htmlFor="clinical-entry-summary"
       >
         <Textarea
           id="clinical-entry-summary"
           value={props.summary}
           onChange={(event) => props.setSummary(event.target.value)}
-          placeholder="Anamnese, orientacoes, plano do dia..."
+          placeholder={t("clinical.summaryPlaceholder", "Anamnese, orientacoes, plano do dia...")}
           rows={4}
         />
       </Field>
@@ -325,7 +367,7 @@ function EntryForm(props: EntryFieldsProps) {
 
       <div className="flex items-center justify-end gap-2">
         <Button onClick={props.onSubmit} icon={<NotebookPen size={15} aria-hidden />}>
-          Gravar registro
+          {t("clinical.save", "Gravar registro")}
         </Button>
       </div>
     </Panel>
@@ -337,8 +379,14 @@ function EntryForm(props: EntryFieldsProps) {
 /* ------------------------------------------------------------------ */
 
 function EntryWizard(props: EntryFieldsProps) {
+  const { L } = props;
+  const { t } = L;
   const [step, setStep] = React.useState(0);
-  const steps = ["Tipo e atendimento", "Detalhes", "Revisar"];
+  const steps = [
+    t("clinical.stepType", "Tipo e atendimento"),
+    t("clinical.stepDetails", "Detalhes"),
+    t("clinical.stepReview", "Revisar"),
+  ];
 
   return (
     <Panel tone="solid" padding="md" className="flex flex-col gap-4">
@@ -367,16 +415,16 @@ function EntryWizard(props: EntryFieldsProps) {
 
       {step === 0 ? (
         <div className="flex flex-col gap-4">
-          <KindPicker kind={props.kind} setKind={props.setKind} />
+          <KindPicker kind={props.kind} setKind={props.setKind} L={L} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Profissional" required htmlFor="wizard-professional">
+            <Field label={t("clinical.professional", "Profissional")} required htmlFor="wizard-professional">
               <Select
                 id="wizard-professional"
                 value={props.professional}
                 onChange={(event) => props.setProfessional(event.target.value)}
               >
                 {props.professionals.length === 0 ? (
-                  <option value="">Selecione</option>
+                  <option value="">{t("clinical.select", "Selecione")}</option>
                 ) : (
                   props.professionals.map((name) => (
                     <option key={name} value={name}>
@@ -386,7 +434,7 @@ function EntryWizard(props: EntryFieldsProps) {
                 )}
               </Select>
             </Field>
-            <Field label="Data e hora" required htmlFor="wizard-at">
+            <Field label={t("clinical.dateTime", "Data e hora")} required htmlFor="wizard-at">
               <Input
                 id="wizard-at"
                 type="datetime-local"
@@ -400,12 +448,12 @@ function EntryWizard(props: EntryFieldsProps) {
 
       {step === 1 ? (
         <div className="flex flex-col gap-4">
-          <Field label="Resumo do atendimento" htmlFor="wizard-summary">
+          <Field label={t("clinical.summary", "Resumo do atendimento")} htmlFor="wizard-summary">
             <Textarea
               id="wizard-summary"
               value={props.summary}
               onChange={(event) => props.setSummary(event.target.value)}
-              placeholder="Anamnese, orientacoes, plano do dia..."
+              placeholder={t("clinical.summaryPlaceholder", "Anamnese, orientacoes, plano do dia...")}
               rows={4}
             />
           </Field>
@@ -420,24 +468,24 @@ function EntryWizard(props: EntryFieldsProps) {
           transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
           className="flex flex-col gap-3 rounded-[var(--r-md)] border border-border bg-surface/60 p-4"
         >
-          <p className="bloco-headline text-fg">Revise antes de gravar</p>
+          <p className="bloco-headline text-fg">{t("clinical.reviewTitle", "Revise antes de gravar")}</p>
           <dl className="grid gap-3 sm:grid-cols-2">
             <div>
-              <dt className="bloco-micro">Tipo</dt>
-              <dd className="bloco-body mt-0.5 text-fg">{KIND_META[props.kind].label}</dd>
+              <dt className="bloco-micro">{t("clinical.type", "Tipo")}</dt>
+              <dd className="bloco-body mt-0.5 text-fg">{kindLabel(L, props.kind)}</dd>
             </div>
             <div>
-              <dt className="bloco-micro">Profissional</dt>
+              <dt className="bloco-micro">{t("clinical.professional", "Profissional")}</dt>
               <dd className="bloco-body mt-0.5 text-fg">{props.professional || "—"}</dd>
             </div>
             <div>
-              <dt className="bloco-micro">Data e hora</dt>
-              <dd className="bloco-body mt-0.5 text-fg">{formatDateTime(toIso(props.at))}</dd>
+              <dt className="bloco-micro">{t("clinical.dateTime", "Data e hora")}</dt>
+              <dd className="bloco-body mt-0.5 text-fg">{L.dateTime(toIso(props.at))}</dd>
             </div>
             <div>
-              <dt className="bloco-micro">Medidas</dt>
+              <dt className="bloco-micro">{t("clinical.measures", "Medidas")}</dt>
               <dd className="bloco-body mt-0.5 text-fg">
-                {props.kind === "medida" ? describeMeasureFields(props) : "—"}
+                {props.kind === "medida" ? describeMeasureFields(props, L) : "—"}
               </dd>
             </div>
           </dl>
@@ -457,7 +505,7 @@ function EntryWizard(props: EntryFieldsProps) {
           onClick={() => setStep((s) => Math.max(0, s - 1))}
           disabled={step === 0}
         >
-          Voltar
+          {t("clinical.back", "Voltar")}
         </Button>
         {step < steps.length - 1 ? (
           <Button
@@ -465,7 +513,7 @@ function EntryWizard(props: EntryFieldsProps) {
             className="min-h-8"
             onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))}
           >
-            Avancar
+            {t("clinical.next", "Avancar")}
           </Button>
         ) : (
           <Button
@@ -474,7 +522,7 @@ function EntryWizard(props: EntryFieldsProps) {
             onClick={props.onSubmit}
             icon={<NotebookPen size={14} aria-hidden />}
           >
-            Gravar
+            {t("clinical.saveShort", "Gravar")}
           </Button>
         )}
       </div>
@@ -491,26 +539,29 @@ function EntryInline({
   summary,
   setSummary,
   onSubmit,
+  L,
 }: {
   kind: ClinicalEntryKind;
   summary: string;
   setSummary: (value: string) => void;
   onSubmit: () => void;
+  L: BlocosFormat;
 }) {
+  const { t } = L;
   return (
     <Panel tone="solid" padding="sm" className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <Badge tone={kind === "medida" ? "info" : "accent"} icon={kind === "medida" ? <Scale size={11} aria-hidden /> : <ClipboardList size={11} aria-hidden />}>
-        {KIND_META[kind].label}
+        {kindLabel(L, kind)}
       </Badge>
       <Textarea
         value={summary}
         onChange={(event) => setSummary(event.target.value)}
         rows={1}
-        placeholder="Registro rapido do atendimento..."
+        placeholder={t("clinical.quickPlaceholder", "Registro rapido do atendimento...")}
         className="min-h-[40px] flex-1"
       />
       <Button onClick={onSubmit} icon={<NotebookPen size={14} aria-hidden />}>
-        Gravar
+        {t("clinical.saveShort", "Gravar")}
       </Button>
     </Panel>
   );
@@ -523,16 +574,19 @@ function EntryInline({
 function KindPicker({
   kind,
   setKind,
+  L,
 }: {
   kind: ClinicalEntryKind;
   setKind: (kind: ClinicalEntryKind) => void;
+  L: BlocosFormat;
 }) {
+  const { t } = L;
   return (
-    <Field label="Tipo de registro" required>
+    <Field label={t("clinical.kindLabel", "Tipo de registro")} required>
       <Segmented
         options={[
-          { value: "consulta", label: "Consulta", hint: KIND_META.consulta.hint },
-          { value: "medida", label: "Medida", hint: KIND_META.medida.hint },
+          { value: "consulta", label: t("clinical.kindConsultation", "Consulta"), hint: kindHint(L, "consulta") },
+          { value: "medida", label: t("clinical.kindMeasure", "Medida"), hint: kindHint(L, "medida") },
         ]}
         value={kind}
         onChange={setKind}
@@ -542,10 +596,12 @@ function KindPicker({
 }
 
 function MeasureFields(props: EntryFieldsProps & { idPrefix?: string }) {
+  const { L } = props;
+  const { t } = L;
   const prefix = props.idPrefix ?? "clinical-entry";
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      <Field label="Peso (kg)" htmlFor={`${prefix}-weight`}>
+      <Field label={t("clinical.weight", "Peso (kg)")} htmlFor={`${prefix}-weight`}>
         <Input
           id={`${prefix}-weight`}
           type="number"
@@ -553,10 +609,10 @@ function MeasureFields(props: EntryFieldsProps & { idPrefix?: string }) {
           inputMode="decimal"
           value={props.weight}
           onChange={(event) => props.setWeight(event.target.value)}
-          placeholder="82,4"
+          placeholder={t("clinical.weightPlaceholder", "82,4")}
         />
       </Field>
-      <Field label="Gordura corporal (%)" htmlFor={`${prefix}-body-fat`}>
+      <Field label={t("clinical.bodyFat", "Gordura corporal (%)")} htmlFor={`${prefix}-body-fat`}>
         <Input
           id={`${prefix}-body-fat`}
           type="number"
@@ -564,10 +620,10 @@ function MeasureFields(props: EntryFieldsProps & { idPrefix?: string }) {
           inputMode="decimal"
           value={props.bodyFat}
           onChange={(event) => props.setBodyFat(event.target.value)}
-          placeholder="24,5"
+          placeholder={t("clinical.bodyFatPlaceholder", "24,5")}
         />
       </Field>
-      <Field label="Cintura (cm)" htmlFor={`${prefix}-waist`}>
+      <Field label={t("clinical.waist", "Cintura (cm)")} htmlFor={`${prefix}-waist`}>
         <Input
           id={`${prefix}-waist`}
           type="number"
@@ -575,7 +631,7 @@ function MeasureFields(props: EntryFieldsProps & { idPrefix?: string }) {
           inputMode="decimal"
           value={props.waist}
           onChange={(event) => props.setWaist(event.target.value)}
-          placeholder="88"
+          placeholder={t("clinical.waistPlaceholder", "88")}
         />
       </Field>
     </div>
@@ -592,15 +648,16 @@ function toNumber(value: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function describeMeasureFields(props: EntryFieldsProps): string {
+function describeMeasureFields(props: EntryFieldsProps, L: BlocosFormat): string {
+  const { t } = L;
   const parts: string[] = [];
   const weight = toNumber(props.weight);
   const bodyFat = toNumber(props.bodyFat);
   const waist = toNumber(props.waist);
-  if (weight !== undefined) parts.push(`${weight.toFixed(1)} kg`);
-  if (bodyFat !== undefined) parts.push(`${bodyFat.toFixed(1)}% gordura`);
-  if (waist !== undefined) parts.push(`${waist} cm cintura`);
-  return parts.length > 0 ? parts.join(" · ") : "Sem medidas";
+  if (weight !== undefined) parts.push(t("clinical.measureWeight", "{value} kg", { value: weight.toFixed(1) }));
+  if (bodyFat !== undefined) parts.push(t("clinical.measureFat", "{value}% gordura", { value: bodyFat.toFixed(1) }));
+  if (waist !== undefined) parts.push(t("clinical.measureWaist", "{value} cm cintura", { value: waist }));
+  return parts.length > 0 ? parts.join(" · ") : t("clinical.noMeasures", "Sem medidas");
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { AgentConsoleData } from "./agent-console.js";
+import type { AppNavData } from "./app-nav.js";
 import type { IntegrationManifestData } from "./integration-manifest.js";
 import type { OpsHealthData } from "./ops-health.js";
 import type { WebhooksData } from "./webhooks-panel.js";
@@ -368,4 +369,25 @@ export const operacaoMock = {
   agent: agentConsoleMock,
   health: opsHealthMock,
   manifest: integrationManifestMock,
+};
+
+/** Shell de navegacao. */
+export const appNavMock: AppNavData = {
+  brand: { name: "CRM Nutricionista", href: "/pt-BR" },
+  pathname: "/pt-BR/agenda",
+  links: [
+    { href: "/pt-BR/agenda", label: "Agenda" },
+    { href: "/pt-BR/pacientes", label: "Pacientes" },
+    { href: "/pt-BR/tarefas", label: "Tarefas" },
+    { href: "/pt-BR/leads", label: "Leads" },
+    { href: "/pt-BR/canal", label: "Canal" },
+    { href: "/pt-BR/financeiro", label: "Financeiro" },
+    { href: "/pt-BR/relatorios", label: "Relatórios" },
+  ],
+  adminLinks: [
+    { href: "/pt-BR/consultorios", label: "Consultórios" },
+    { href: "/pt-BR/admin", label: "Administração" },
+  ],
+  adminPrefixes: ["/pt-BR/admin", "/pt-BR/consultorios"],
+  user: { name: "Ana Ribeiro", email: "ana.ribeiro@exemplo.com.br" },
 };

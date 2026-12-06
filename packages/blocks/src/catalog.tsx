@@ -17,6 +17,8 @@ export interface BlockCatalogEntry {
 /* Componentes                                                         */
 /* ------------------------------------------------------------------ */
 import { AdminPlatform } from "./administracao/admin-platform.js";
+import { OfficeHome } from "./administracao/office-home.js";
+import { OfficeSwitcher } from "./administracao/office-switcher.js";
 import { OfficeTeam } from "./administracao/office-team.js";
 import { OfficeSettings } from "./administracao/office-settings.js";
 import { AgendaBoard } from "./agenda/agenda-board.js";
@@ -29,6 +31,7 @@ import { ChannelConnections } from "./atendimento/channel-connections.js";
 import { PatientsList } from "./clinico/patients-list.js";
 import { PatientChart } from "./clinico/patient-chart.js";
 import { ClinicalEntry } from "./clinico/clinical-entry.js";
+import { TagsManager } from "./clinico/tags-manager.js";
 import { PackagesPricing } from "./financeiro/packages-pricing.js";
 import { PaymentsCheckout } from "./financeiro/payments-checkout.js";
 import { FinanceOverview } from "./financeiro/finance-overview.js";
@@ -43,13 +46,17 @@ import { WebhooksPanel } from "./operacao/webhooks-panel.js";
 import { AgentConsole } from "./operacao/agent-console.js";
 import { OpsHealth } from "./operacao/ops-health.js";
 import { IntegrationManifest } from "./operacao/integration-manifest.js";
+import { AppNav } from "./operacao/app-nav.js";
 import { ReportsFunnel } from "./relatorios/reports-funnel.js";
 import { MetaConversion } from "./relatorios/meta-conversion.js";
+import { ReportsDaily } from "./relatorios/reports-daily.js";
 
 /* ------------------------------------------------------------------ */
 /* Receitas                                                            */
 /* ------------------------------------------------------------------ */
 import { adminPlatformRecipe } from "./administracao/admin-platform.recipe.js";
+import { officeHomeRecipe } from "./administracao/office-home.recipe.js";
+import { officeSwitcherRecipe } from "./administracao/office-switcher.recipe.js";
 import { officeTeamRecipe } from "./administracao/office-team.recipe.js";
 import { officeSettingsRecipe } from "./administracao/office-settings.recipe.js";
 import { agendaBoardRecipe } from "./agenda/agenda-board.recipe.js";
@@ -62,6 +69,7 @@ import { channelConnectionsRecipe } from "./atendimento/channel-connections.reci
 import { patientsListRecipe } from "./clinico/patients-list.recipe.js";
 import { patientChartRecipe } from "./clinico/patient-chart.recipe.js";
 import { clinicalEntryRecipe } from "./clinico/clinical-entry.recipe.js";
+import { tagsManagerRecipe } from "./clinico/tags-manager.recipe.js";
 import { packagesPricingRecipe } from "./financeiro/packages-pricing.recipe.js";
 import { paymentsCheckoutRecipe } from "./financeiro/payments-checkout.recipe.js";
 import { financeOverviewRecipe } from "./financeiro/finance-overview.recipe.js";
@@ -76,13 +84,21 @@ import { webhooksRecipe } from "./operacao/webhooks-panel.recipe.js";
 import { agentConsoleRecipe } from "./operacao/agent-console.recipe.js";
 import { opsHealthRecipe } from "./operacao/ops-health.recipe.js";
 import { integrationManifestRecipe } from "./operacao/integration-manifest.recipe.js";
+import { appNavRecipe } from "./operacao/app-nav.recipe.js";
 import { reportsFunnelRecipe } from "./relatorios/reports-funnel.recipe.js";
 import { metaConversionRecipe } from "./relatorios/meta-conversion.recipe.js";
+import { reportsDailyRecipe } from "./relatorios/reports-daily.recipe.js";
 
 /* ------------------------------------------------------------------ */
 /* Dados de demonstracao                                               */
 /* ------------------------------------------------------------------ */
-import { adminPlatformMock, officeTeamMock, officeSettingsMock } from "./administracao/mock.js";
+import {
+  adminPlatformMock,
+  officeHomeMock,
+  officeSwitcherMock,
+  officeTeamMock,
+  officeSettingsMock,
+} from "./administracao/mock.js";
 import { agendaBoardMock, availabilityMock, followUpMock } from "./agenda/mock.js";
 import {
   leadsBoardMock,
@@ -90,7 +106,7 @@ import {
   consentPanelMock,
   channelConnectionsMock,
 } from "./atendimento/mock.js";
-import { patientsListMock, patientChartMock, clinicalEntryMock } from "./clinico/mock.js";
+import { patientsListMock, patientChartMock, clinicalEntryMock, tagsManagerMock } from "./clinico/mock.js";
 import { packagesPricingMock, paymentsCheckoutMock, financeOverviewMock } from "./financeiro/mock.js";
 import { authLoginMock, authTwoFactorMock, authRecoveryMock } from "./identidade/mock.js";
 import {
@@ -104,8 +120,9 @@ import {
   agentConsoleMock,
   opsHealthMock,
   integrationManifestMock,
+  appNavMock,
 } from "./operacao/mock.js";
-import { reportsFunnelMock, metaConversionMock } from "./relatorios/mock.js";
+import { reportsFunnelMock, metaConversionMock, reportsDailyMock } from "./relatorios/mock.js";
 
 /** Todas as receitas, em ordem de dominio. */
 export const allRecipes = [
@@ -113,6 +130,8 @@ export const allRecipes = [
   authTwoFactorRecipe,
   authRecoveryRecipe,
   adminPlatformRecipe,
+  officeHomeRecipe,
+  officeSwitcherRecipe,
   officeTeamRecipe,
   officeSettingsRecipe,
   leadsBoardRecipe,
@@ -122,6 +141,7 @@ export const allRecipes = [
   patientsListRecipe,
   patientChartRecipe,
   clinicalEntryRecipe,
+  tagsManagerRecipe,
   agendaBoardRecipe,
   availabilityRecipe,
   followUpTasksRecipe,
@@ -129,6 +149,7 @@ export const allRecipes = [
   paymentsCheckoutRecipe,
   financeOverviewRecipe,
   reportsFunnelRecipe,
+  reportsDailyRecipe,
   metaConversionRecipe,
   socialAccountsRecipe,
   socialComposerRecipe,
@@ -138,6 +159,7 @@ export const allRecipes = [
   agentConsoleRecipe,
   opsHealthRecipe,
   integrationManifestRecipe,
+  appNavRecipe,
 ] as const;
 
 /** O catalogo: o que o app usa para navegar. */
@@ -146,6 +168,8 @@ export const BLOCO_CATALOG: BlockCatalogEntry[] = [
   { id: "auth-two-factor", recipe: authTwoFactorRecipe, Component: AuthTwoFactor, mockData: authTwoFactorMock },
   { id: "auth-recovery", recipe: authRecoveryRecipe, Component: AuthRecovery, mockData: authRecoveryMock },
   { id: "admin-platform", recipe: adminPlatformRecipe, Component: AdminPlatform, mockData: adminPlatformMock },
+  { id: "office-home", recipe: officeHomeRecipe, Component: OfficeHome, mockData: officeHomeMock },
+  { id: "office-switcher", recipe: officeSwitcherRecipe, Component: OfficeSwitcher, mockData: officeSwitcherMock },
   { id: "office-team", recipe: officeTeamRecipe, Component: OfficeTeam, mockData: officeTeamMock },
   { id: "office-settings", recipe: officeSettingsRecipe, Component: OfficeSettings, mockData: officeSettingsMock },
   { id: "leads-board", recipe: leadsBoardRecipe, Component: LeadsBoard, mockData: leadsBoardMock },
@@ -155,6 +179,7 @@ export const BLOCO_CATALOG: BlockCatalogEntry[] = [
   { id: "patients-list", recipe: patientsListRecipe, Component: PatientsList, mockData: patientsListMock },
   { id: "patient-chart", recipe: patientChartRecipe, Component: PatientChart, mockData: patientChartMock },
   { id: "clinical-entry", recipe: clinicalEntryRecipe, Component: ClinicalEntry, mockData: clinicalEntryMock },
+  { id: "tags-manager", recipe: tagsManagerRecipe, Component: TagsManager, mockData: tagsManagerMock },
   { id: "agenda-board", recipe: agendaBoardRecipe, Component: AgendaBoard, mockData: agendaBoardMock },
   { id: "availability", recipe: availabilityRecipe, Component: Availability, mockData: availabilityMock },
   { id: "follow-up-tasks", recipe: followUpTasksRecipe, Component: FollowUpTasks, mockData: followUpMock },
@@ -163,6 +188,7 @@ export const BLOCO_CATALOG: BlockCatalogEntry[] = [
   { id: "finance-overview", recipe: financeOverviewRecipe, Component: FinanceOverview, mockData: financeOverviewMock },
   { id: "reports-funnel", recipe: reportsFunnelRecipe, Component: ReportsFunnel, mockData: reportsFunnelMock },
   { id: "meta-conversion", recipe: metaConversionRecipe, Component: MetaConversion, mockData: metaConversionMock, requires: ["meta_ads"] },
+  { id: "reports-daily", recipe: reportsDailyRecipe, Component: ReportsDaily, mockData: reportsDailyMock },
   { id: "social-accounts", recipe: socialAccountsRecipe, Component: SocialAccounts, mockData: socialAccountsMock, requires: ["instagram"] },
   { id: "social-composer", recipe: socialComposerRecipe, Component: SocialComposer, mockData: socialComposerMock },
   { id: "social-automations", recipe: socialAutomationsRecipe, Component: SocialAutomations, mockData: socialAutomationsMock },
@@ -171,4 +197,5 @@ export const BLOCO_CATALOG: BlockCatalogEntry[] = [
   { id: "agent-console", recipe: agentConsoleRecipe, Component: AgentConsole, mockData: agentConsoleMock, requires: ["anthropic"] },
   { id: "ops-health", recipe: opsHealthRecipe, Component: OpsHealth, mockData: opsHealthMock },
   { id: "integration-manifest", recipe: integrationManifestRecipe, Component: IntegrationManifest, mockData: integrationManifestMock },
+  { id: "app-nav", recipe: appNavRecipe, Component: AppNav, mockData: appNavMock },
 ];
